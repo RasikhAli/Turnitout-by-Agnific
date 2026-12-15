@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="fv-violet" x1="8" y1="12" x2="34" y2="38" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#8B6CF6"/>
+      <stop offset="55%" stop-color="#2D1EE8"/>
+      <stop offset="100%" stop-color="#180D4F"/>
+    </linearGradient>
+    <linearGradient id="fv-stem" x1="30" y1="14" x2="34" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2B0716"/>
+      <stop offset="40%" stop-color="#8E0E2A"/>
+      <stop offset="100%" stop-color="#F2293F"/>
+    </linearGradient>
+    <linearGradient id="fv-crimson" x1="28" y1="12" x2="56" y2="28" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#450819"/>
+      <stop offset="55%" stop-color="#C8102E"/>
+      <stop offset="100%" stop-color="#F2293F"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="#0B0B14"/>
+  <g transform="translate(2, 2) scale(0.5)">
+    <path d="M18 32C18 22.0589 26.0589 14 36 14H68C77.9411 14 86 22.0589 86 32C86 41.9411 77.9411 50 68 50H36C26.0589 50 18 41.9411 18 32Z" fill="url(#fv-violet)"/>
+    <path d="M44 32C44 22.0589 52.0589 14 62 14C71.9411 14 80 22.0589 80 32V88C80 97.9411 71.9411 106 62 106C52.0589 106 44 97.9411 44 88V32Z" fill="url(#fv-stem)"/>
+    <path d="M52 14H88C97.9411 14 106 22.0589 106 32C106 41.9411 97.9411 50 88 50H66C56.0589 50 48 41.9411 48 32C48 22.0589 48.8 14 52 14Z" fill="url(#fv-crimson)"/>
+    <circle cx="95.6" cy="100" r="6" fill="#F2293F"/>
+  </g>
+</svg>

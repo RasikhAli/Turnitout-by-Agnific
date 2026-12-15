@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none" role="img" aria-label="Turnitout by Agnific Mark">
+  <defs>
+    <!-- Violet-to-Indigo Left Ribbon (matches Agnific A left arm) -->
+    <linearGradient id="t-violet" x1="14" y1="22" x2="62" y2="74" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#8B6CF6"/>
+      <stop offset="48%" stop-color="#2D1EE8"/>
+      <stop offset="100%" stop-color="#180D4F"/>
+    </linearGradient>
+    <!-- Deep Folded Stem Ribbon -->
+    <linearGradient id="t-stem" x1="56" y1="26" x2="64" y2="108" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#240914"/>
+      <stop offset="35%" stop-color="#7A0B24"/>
+      <stop offset="100%" stop-color="#E6192E"/>
+    </linearGradient>
+    <!-- Crimson Right Turn-Out Wing (matches Agnific A right arm) -->
+    <linearGradient id="t-crimson" x1="52" y1="20" x2="108" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3A0614"/>
+      <stop offset="52%" stop-color="#B80F28"/>
+      <stop offset="100%" stop-color="#F2293F"/>
+    </linearGradient>
+    <!-- Subtle inner fold shadow -->
+    <linearGradient id="t-fold-shadow" x1="48" y1="26" x2="72" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0A0618" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#0A0618" stop-opacity="0"/>
+    </linearGradient>
+    <!-- Spark / Turn-out highlight -->
+    <linearGradient id="t-spark" x1="78" y1="74" x2="104" y2="102" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#8B6CF6"/>
+      <stop offset="100%" stop-color="#F2293F"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Left ribbon arm curving into the T crossbar -->
+  <path d="M18 32C18 22.0589 26.0589 14 36 14H68C77.9411 14 86 22.0589 86 32C86 41.9411 77.9411 50 68 50H36C26.0589 50 18 41.9411 18 32Z" fill="url(#t-violet)"/>
+
+  <!-- Vertical folded ribbon stem of the T -->
+  <path d="M44 32C44 22.0589 52.0589 14 62 14C71.9411 14 80 22.0589 80 32V88C80 97.9411 71.9411 106 62 106C52.0589 106 44 97.9411 44 88V32Z" fill="url(#t-stem)"/>
+
+  <!-- Top-right crimson ribbon turn-out wing overlapping cleanly -->
+  <path d="M52 14H88C97.9411 14 106 22.0589 106 32C106 41.9411 97.9411 50 88 50H66C56.0589 50 48 41.9411 48 32C48 22.0589 48.8 14 52 14Z" fill="url(#t-crimson)"/>
+
+  <!-- Fold shadow for 3D ribbon depth -->
+  <path d="M44 32C44 22.0589 52.0589 14 62 14H68C58.0589 14 50 22.0589 50 32V52H44V32Z" fill="url(#t-fold-shadow)"/>
+
+  <!-- Subtle "Turn-Out" Orbital Arc & Precision Node -->
+  <path d="M88 68C95.5 72.5 100 80.5 100 89.5C100 94.5 98.4 99.1 95.6 102.9" stroke="url(#t-spark)" stroke-width="6.5" stroke-linecap="round"/>
+  <circle cx="95.6" cy="102.9" r="5" fill="#F2293F"/>
+</svg>

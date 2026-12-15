@@ -1,0 +1,657 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Copy, Check, Download, Upload, Shuffle, Archive, Trash2, RotateCcw } from 'lucide-react';
+import {
+  DEFAULT_HUMANIZE_OPTIONS,
+  HumanizeIntensity,
+  HumanizeOptions,
+  HumanizeResult,
+  HumanizeTone,
+  countWords,
+  humanizeText,
+} from '../engine/humanizer';
+import { DocumentMode } from '../engine/masker';
+import { analyzeEntropyAndSignature } from '../engine/entropyChecker';
+import {
+  createBrandedZipBundle,
+  ProcessedFileItem,
+  processUploadedFiles,
+  triggerDownload,
+} from '../engine/docProcessor';
+import { CadenceWaveChart } from './CadenceWaveChart';
+
+const SAMPLE_AI_TEXT = `In today's fast-paced world, it is important to note that artificial intelligence plays a pivotal role in modern academic research. Furthermore, researchers increasingly utilize large language models to delve into multifaceted datasets — uncovering hidden patterns — and generate comprehensive overviews of existing literature. However, it is worth noting that automated outputs often exhibit uniform sentence structures and predictable phrasing. Moreover, this phenomenon underscores the importance of establishing a robust framework to facilitate authentic human expression. In conclusion, it can be seen that thoughtful editorial refinement is of paramount importance for ensuring clarity, originality, and scholarly rigor (Vaswani et al., 2017).`;
+
+const SAMPLE_LATEX = `\\section{Introduction}
+In today's fast-paced world, it is important to note that neural architectures play a pivotal role in sequence modeling \\cite{vaswani2017attention}. Furthermore, modern pipelines utilize scaled dot-product attention:
+\\begin{equation}
+\\mathrm{Attention}(Q, K, V) = \\mathrm{softmax}\\left(\\frac{QK^T}{\\sqrt{d_k}}\\right)V
+\\end{equation}
+Moreover, this comprehensive overview demonstrates how deterministic preprocessing can enhance clarity while preserving $99.4\\%$ of mathematical notation.`;
+
+const SAMPLE_CODE = `# In today's fast-paced world, this module utilizes a robust framework
+# to delve into streaming telemetry and ensure optimal throughput.
+def normalize_scores(values: list[float]) -> list[float]:
+    """Furthermore, it is important to note that this function leverages
+    min-max scaling to facilitate consistent downstream evaluation."""
+    if not values:
+        return []
+    low, high = min(values), max(values)
+    span = high - low or 1.0
+    return [(v - low) / span for v in values]`;
+
+const MODE_LABELS: Record<DocumentMode, string> = {
+  text: 'Prose',
+  latex: 'LaTeX',
+  code: 'Source code',
+};
+
+interface HumanizerTabProps {
+  externalMode: DocumentMode;
+  onModeChange: (mode: DocumentMode) => void;
+  onSendToChecker: (text: string, originalText: string) => void;
+  onSendToCitations: (text: string) => void;
+}
+
+export const HumanizerTab: React.FC<HumanizerTabProps> = ({
+  externalMode,
+  onModeChange,
+  onSendToChecker,
+  onSendToCitations,
+}) => {
+  const [inputText, setInputText] = useState<string>(SAMPLE_AI_TEXT);
+  const [options, setOptions] = useState<HumanizeOptions>({
+    ...DEFAULT_HUMANIZE_OPTIONS,
+    mode: externalMode,
+  });
+  const [result, setResult] = useState<HumanizeResult | null>(null);
+  const [viewMode, setViewMode] = useState<'clean' | 'diff'>('clean');
+  const [copied, setCopied] = useState(false);
+
+  const [dragging, setDragging] = useState(false);
+  const [processingFiles, setProcessingFiles] = useState(false);
+  const [processedFiles, setProcessedFiles] = useState<ProcessedFileItem[]>([]);
+  const [fileError, setFileError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    setOptions((prev) => (prev.mode === externalMode ? prev : { ...prev, mode: externalMode }));
+  }, [externalMode]);
+
+  const setMode = (mode: DocumentMode) => {
+    setOptions((o) => ({ ...o, mode }));
+    onModeChange(mode);
+  };
+
+  const runHumanizer = (customSeed?: number, textOverride?: string) => {
+    const src = textOverride ?? inputText;
+    if (!src.trim()) return;
+    const res = humanizeText(src, { ...options, seed: customSeed });
+    setResult(res);
+  };
+
+  const handleAcceptAndRerun = () => {
+    if (!result) return;
+    setInputText(result.output);
+    runHumanizer(undefined, result.output);
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+      e.preventDefault();
+      runHumanizer(options.seed);
+    }
+  };
+
+  const handleCopy = async () => {
+    if (!result) return;
+    await navigator.clipboard.writeText(result.output);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1600);
+  };
+
+  const handleDownloadTxt = () => {
+    if (!result) return;
+    const ext = options.mode === 'latex' ? 'tex' : 'txt';
+    const blob = new Blob([result.output], { type: 'text/plain;charset=utf-8' });
+    triggerDownload(blob, `Turnitout_by_Agnific_output.${ext}`);
+  };
+
+  const handleFilesSelected = async (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    setProcessingFiles(true);
+    setFileError(null);
+    try {
+      const processed = await processUploadedFiles(Array.from(files), options, true);
+      setProcessedFiles((prev) => [...processed, ...prev]);
+    } catch (err) {
+      setFileError(err instanceof Error ? err.message : 'Unable to process file');
+    } finally {
+      setProcessingFiles(false);
+    }
+  };
+
+  const handleDownloadAllZip = async () => {
+    if (processedFiles.length === 0) return;
+    const bundle = await createBrandedZipBundle(
+      processedFiles.map((f) => ({ filename: f.outputName, content: f.blob }))
+    );
+    triggerDownload(bundle.blob, bundle.filename);
+  };
+
+  const toggleOption = (key: keyof HumanizeOptions) => {
+    setOptions((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  const beforeCheck = useMemo(
+    () => (inputText.trim() ? analyzeEntropyAndSignature(inputText) : null),
+    [inputText]
+  );
+  const afterCheck = useMemo(
+    () => (result ? analyzeEntropyAndSignature(result.output) : null),
+    [result]
+  );
+
+  const srcWords = countWords(inputText);
+  const readMins = Math.max(1, Math.round(srcWords / 220));
+
+  return (
+    <div className="section-stack">
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">
+            Humanizer<span className="page-title-muted">{MODE_LABELS[options.mode]}</span>
+          </h1>
+          <p className="page-sub">
+            Refine prose, strip hidden Unicode watermarks, and lock LaTeX, citations, and code structure
+          </p>
+        </div>
+        <div className="segmented" role="group" aria-label="Sample presets">
+          <button
+            type="button"
+            className={`seg-btn ${options.mode === 'text' ? 'active' : ''}`}
+            onClick={() => {
+              setMode('text');
+              setInputText(SAMPLE_AI_TEXT);
+              setResult(null);
+            }}
+          >
+            Essay sample
+          </button>
+          <button
+            type="button"
+            className={`seg-btn ${options.mode === 'latex' ? 'active' : ''}`}
+            onClick={() => {
+              setMode('latex');
+              setInputText(SAMPLE_LATEX);
+              setResult(null);
+            }}
+          >
+            LaTeX sample
+          </button>
+          <button
+            type="button"
+            className={`seg-btn ${options.mode === 'code' ? 'active' : ''}`}
+            onClick={() => {
+              setMode('code');
+              setInputText(SAMPLE_CODE);
+              setResult(null);
+            }}
+          >
+            Code sample
+          </button>
+        </div>
+      </div>
+
+      {/* Unified Split Manuscript Workbench */}
+      <div className="manuscript-frame">
+        <div className="manuscript-toolbar">
+          <div className="controls-bar">
+            <div className="field">
+              <label className="field-label" htmlFor="mode-select">Document mode</label>
+              <select
+                id="mode-select"
+                className="select"
+                value={options.mode}
+                onChange={(e) => setMode(e.target.value as DocumentMode)}
+              >
+                <option value="text">Prose and essays</option>
+                <option value="latex">LaTeX (.tex)</option>
+                <option value="code">Source code comments</option>
+              </select>
+            </div>
+
+            <div className="field">
+              <label className="field-label" htmlFor="intensity-select">Intensity</label>
+              <select
+                id="intensity-select"
+                className="select"
+                value={options.intensity}
+                onChange={(e) => setOptions((o) => ({ ...o, intensity: e.target.value as HumanizeIntensity }))}
+              >
+                <option value="light">Light edit</option>
+                <option value="balanced">Balanced</option>
+                <option value="academic">Academic</option>
+                <option value="deep">Deep restructure</option>
+              </select>
+            </div>
+
+            <div className="field">
+              <label className="field-label" htmlFor="tone-select">Register</label>
+              <select
+                id="tone-select"
+                className="select"
+                value={options.tone}
+                onChange={(e) => setOptions((o) => ({ ...o, tone: e.target.value as HumanizeTone }))}
+              >
+                <option value="academic">Academic</option>
+                <option value="professional">Professional</option>
+                <option value="natural">Natural</option>
+              </select>
+            </div>
+
+            <div className="field">
+              <label className="field-label" htmlFor="seed-input">Seed</label>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <input
+                  id="seed-input"
+                  type="number"
+                  className="input mono"
+                  style={{ width: '100%' }}
+                  placeholder="Auto best-of-5"
+                  value={options.seed ?? ''}
+                  onChange={(e) =>
+                    setOptions((o) => ({
+                      ...o,
+                      seed: e.target.value ? Number(e.target.value) : undefined,
+                    }))
+                  }
+                />
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  style={{ padding: '0 10px' }}
+                  title="Run with new random seed"
+                  onClick={() => {
+                    const nextSeed = Math.floor(Math.random() * 900000 + 100000);
+                    setOptions((o) => ({ ...o, seed: nextSeed }));
+                    runHumanizer(nextSeed);
+                  }}
+                >
+                  <Shuffle size={16} strokeWidth={1.5} />
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="rules-row">
+            {(
+              [
+                ['purgeWatermarks', 'Purge watermarks'],
+                ['removeAiCliches', 'Strip clichés'],
+                ['lexicalVariation', 'Lexical variety'],
+                ['discourseRotation', 'Rotate transitions'],
+                ['cadenceRestructure', 'Vary cadence'],
+                ['normalizeEmDashes', 'Normalize em-dashes'],
+                ['preserveQuotes', 'Lock quotes'],
+                ['preserveCitations', 'Lock citations'],
+                ['preserveWordCount', 'Lock word count'],
+              ] as Array<[keyof HumanizeOptions, string]>
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                className={`rule-toggle ${options[key] ? 'on' : ''}`}
+                onClick={() => toggleOption(key)}
+              >
+                <span className="rule-indicator" aria-hidden="true" />
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="manuscript-panes">
+          {/* Left Source Pane */}
+          <div className="manuscript-pane">
+            <div className="pane-head">
+              <span className="card-title">Source</span>
+              <div className="action-group">
+                {beforeCheck && (
+                  <span className="tag tabular">
+                    <span
+                      className="tag-dot"
+                      style={{
+                        backgroundColor:
+                          beforeCheck.aiRiskScore >= 60
+                            ? 'var(--accent)'
+                            : beforeCheck.aiRiskScore >= 32
+                            ? 'var(--warning)'
+                            : 'var(--positive)',
+                      }}
+                    />
+                    Risk {beforeCheck.aiRiskScore}%
+                  </span>
+                )}
+                <button
+                  type="button"
+                  className="btn btn-quiet"
+                  onClick={() => {
+                    setInputText('');
+                    setResult(null);
+                  }}
+                >
+                  <Trash2 size={16} strokeWidth={1.5} />
+                  Clear
+                </button>
+              </div>
+            </div>
+
+            <textarea
+              className={`pane-editor ${options.mode !== 'text' ? 'code-font' : ''}`}
+              placeholder="Paste text, LaTeX, or source code"
+              value={inputText}
+              onChange={(e) => setInputText(e.target.value)}
+              onKeyDown={handleKeyDown}
+            />
+
+            <div className="pane-status">
+              <span>{srcWords} words · {beforeCheck?.sentenceCount ?? 0} sentences</span>
+              <span>~{readMins} min read</span>
+            </div>
+          </div>
+
+          {/* Right Output / Diff Pane */}
+          <div className="manuscript-pane">
+            <div className="pane-head">
+              <div className="segmented" role="group" aria-label="Output display mode">
+                <button
+                  type="button"
+                  className={`seg-btn ${viewMode === 'clean' ? 'active' : ''}`}
+                  onClick={() => setViewMode('clean')}
+                >
+                  Clean
+                </button>
+                <button
+                  type="button"
+                  className={`seg-btn ${viewMode === 'diff' ? 'active' : ''}`}
+                  onClick={() => setViewMode('diff')}
+                >
+                  Proofreader diff
+                </button>
+              </div>
+
+              <div className="action-group">
+                {afterCheck && (
+                  <span className="tag tabular">
+                    <span
+                      className="tag-dot"
+                      style={{
+                        backgroundColor:
+                          afterCheck.aiRiskScore >= 60
+                            ? 'var(--accent)'
+                            : afterCheck.aiRiskScore >= 32
+                            ? 'var(--warning)'
+                            : 'var(--positive)',
+                      }}
+                    />
+                    Risk {afterCheck.aiRiskScore}%
+                  </span>
+                )}
+                <button
+                  type="button"
+                  className="btn btn-quiet"
+                  disabled={!result}
+                  onClick={handleCopy}
+                >
+                  {copied ? <Check size={16} strokeWidth={1.5} /> : <Copy size={16} strokeWidth={1.5} />}
+                  {copied ? 'Copied' : 'Copy'}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-quiet"
+                  disabled={!result}
+                  onClick={handleDownloadTxt}
+                >
+                  <Download size={16} strokeWidth={1.5} />
+                  Export
+                </button>
+              </div>
+            </div>
+
+            {viewMode === 'diff' && result ? (
+              <div className="pane-diff">
+                {result.diff.map((tok, i) => {
+                  if (tok.type === 'removed') {
+                    return (
+                      <React.Fragment key={i}>
+                        <span className="diff-removed">{tok.text}</span>{' '}
+                      </React.Fragment>
+                    );
+                  }
+                  if (tok.type === 'added') {
+                    return (
+                      <React.Fragment key={i}>
+                        <span className="diff-added">{tok.text}</span>{' '}
+                      </React.Fragment>
+                    );
+                  }
+                  return <React.Fragment key={i}>{tok.text} </React.Fragment>;
+                })}
+              </div>
+            ) : (
+              <textarea
+                readOnly
+                className={`pane-editor ${options.mode !== 'text' ? 'code-font' : ''}`}
+                placeholder="Run refinement to view output"
+                value={result ? result.output : ''}
+              />
+            )}
+
+            <div className="pane-status">
+              <span>
+                {result
+                  ? `${result.outputWordCount} words · ${result.totalChanges} edits`
+                  : 'Ready'}
+              </span>
+              <span>
+                {result ? `Seed #${result.seedUsed}` : 'Auto best-of-5'}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="manuscript-footer">
+          <div className="action-group">
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={!inputText.trim()}
+              onClick={() => runHumanizer(options.seed)}
+            >
+              <span>Run humanizer</span>
+              <span className="keycap">Ctrl+↵</span>
+            </button>
+
+            {result && (
+              <>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={handleAcceptAndRerun}
+                  title="Promote output to source and run a second pass"
+                >
+                  <RotateCcw size={16} strokeWidth={1.5} />
+                  Refine again
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-quiet"
+                  onClick={() => onSendToChecker(result.output, inputText)}
+                >
+                  Entropy report
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-quiet"
+                  onClick={() => onSendToCitations(result.output)}
+                >
+                  Add citations
+                </button>
+              </>
+            )}
+          </div>
+
+          {result && (
+            <span className="mono" style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+              {result.maskedTokensCount} protected tokens locked
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* Results Stat Row + Mirrored Cadence Waveform Moment */}
+      {result && beforeCheck && afterCheck && (
+        <>
+          <div className="stat-row">
+            <div className="stat-card">
+              <div className="stat-label">Pattern risk</div>
+              <div className={`stat-value ${afterCheck.aiRiskScore < beforeCheck.aiRiskScore ? 'c-positive' : ''}`}>
+                {afterCheck.aiRiskScore}%
+              </div>
+              <div className="stat-delta">
+                {afterCheck.aiRiskScore - beforeCheck.aiRiskScore} pts vs source ({beforeCheck.aiRiskScore}%)
+              </div>
+            </div>
+
+            <div className="stat-card">
+              <div className="stat-label">Sentence burstiness</div>
+              <div className="stat-value">{afterCheck.burstinessScore}</div>
+              <div className="stat-delta">
+                {afterCheck.burstinessScore >= beforeCheck.burstinessScore ? '+' : ''}
+                {afterCheck.burstinessScore - beforeCheck.burstinessScore} vs source ({beforeCheck.burstinessScore})
+              </div>
+            </div>
+
+            <div className="stat-card">
+              <div className="stat-label">Word count</div>
+              <div className="stat-value">{result.outputWordCount}</div>
+              <div className="stat-delta">
+                {result.wordDeltaPercent > 0 ? `+${result.wordDeltaPercent}%` : `${result.wordDeltaPercent}%`} vs {result.originalWordCount} words
+              </div>
+            </div>
+
+            <div className="stat-card">
+              <div className="stat-label">Edits applied</div>
+              <div className="stat-value">{result.totalChanges}</div>
+              <div className="stat-delta">
+                {result.watermarkAudit.totalRemoved} watermarks stripped
+              </div>
+            </div>
+          </div>
+
+          <div className="asymmetric-grid">
+            <CadenceWaveChart
+              refinedSentences={afterCheck.sentences}
+              sourceSentences={beforeCheck.sentences}
+            />
+
+            <div className="card">
+              <div className="card-head">
+                <span className="card-title">Pass breakdown</span>
+                <span className="mono" style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                  {result.totalChanges} total
+                </span>
+              </div>
+              <table className="data-table">
+                <tbody>
+                  {result.stageStats.map((st) => (
+                    <tr key={st.name}>
+                      <td style={{ color: 'var(--text-secondary)', padding: '9px 0' }}>{st.name}</td>
+                      <td className="num mono" style={{ padding: '9px 0' }}>{st.changes}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* Batch Document Processor */}
+      <div className="card">
+        <div className="card-head">
+          <div>
+            <div className="card-title">Batch document processor</div>
+            <div className="card-meta">
+              Edits Word (.docx) XML in-place while preserving layout and stripping author metadata; also accepts .tex, .txt, .md, and source code
+            </div>
+          </div>
+          {processedFiles.length > 0 && (
+            <button type="button" className="btn btn-primary" onClick={handleDownloadAllZip}>
+              <Archive size={16} strokeWidth={1.5} />
+              Download ZIP ({processedFiles.length})
+            </button>
+          )}
+        </div>
+
+        <div
+          className={`dropzone ${dragging ? 'dragging' : ''}`}
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDragging(true);
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDragging(false);
+            handleFilesSelected(e.dataTransfer.files);
+          }}
+          onClick={() => fileInputRef.current?.click()}
+        >
+          <input
+            ref={fileInputRef}
+            type="file"
+            multiple
+            accept=".docx,.tex,.txt,.md,.py,.js,.ts,.tsx,.jsx,.java,.cpp,.c,.cs,.go,.rs"
+            style={{ display: 'none' }}
+            onChange={(e) => handleFilesSelected(e.target.files)}
+          />
+          <Upload size={16} strokeWidth={1.5} style={{ color: 'var(--text-muted)', marginBottom: 8 }} />
+          <div style={{ fontWeight: 500, color: 'var(--text-primary)' }}>
+            {processingFiles ? 'Processing files locally' : 'Drop files here or click to browse'}
+          </div>
+          <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>
+            .docx, .tex, .txt, .md, .py, .js, .ts, .java, .cpp, .cs, .go, .rs
+          </div>
+        </div>
+
+        {fileError && (
+          <div style={{ marginTop: 12, color: 'var(--negative)', fontSize: 13 }}>{fileError}</div>
+        )}
+
+        {processedFiles.length > 0 && (
+          <div className="file-list">
+            {processedFiles.map((item, idx) => (
+              <div className="file-row" key={`${item.outputName}-${idx}`}>
+                <div>
+                  <div style={{ fontWeight: 500, fontSize: 14 }}>{item.outputName}</div>
+                  <div className="mono" style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
+                    {item.stats.originalWordCount} → {item.stats.outputWordCount} words · {item.stats.totalChanges} edits · {item.stats.watermarkAudit.totalRemoved} watermarks
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => triggerDownload(item.blob, item.outputName)}
+                >
+                  <Download size={16} strokeWidth={1.5} />
+                  Download
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
