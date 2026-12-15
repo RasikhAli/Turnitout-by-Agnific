@@ -3,6 +3,7 @@ import { purgeWatermarks } from './watermarkPurger';
 import { humanizeText } from './humanizer';
 import { analyzeEntropyAndSignature } from './entropyChecker';
 import { generateCitations } from './citationEngine';
+import { calculateTurnitinPricing } from '../components/TurnitinReportModal';
 
 describe('Turnitout by Agnific — Core Deterministic Engines', () => {
   it('purges zero-width characters, exotic spaces, and homoglyphs', () => {
@@ -84,5 +85,22 @@ describe('Turnitout by Agnific — Core Deterministic Engines', () => {
     expect(res.output).not.toContain('In order to');
     expect(res.output).not.toContain('a large number of');
     expect(res.output).not.toContain('on a daily basis');
+  });
+
+  it('calculates Turnitin report volume discounts accurately (20% at 2+, 30% at 5+)', () => {
+    const one = calculateTurnitinPricing(1);
+    expect(one.totalPkr).toBe(550);
+    expect(one.totalUsd).toBe(2);
+    expect(one.discountPercent).toBe(0);
+
+    const two = calculateTurnitinPricing(2);
+    expect(two.discountPercent).toBe(20);
+    expect(two.totalPkr).toBe(880);
+    expect(two.totalUsd).toBe(3.2);
+
+    const five = calculateTurnitinPricing(5);
+    expect(five.discountPercent).toBe(30);
+    expect(five.totalPkr).toBe(1925);
+    expect(five.totalUsd).toBe(7);
   });
 });

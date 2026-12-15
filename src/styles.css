@@ -1008,3 +1008,197 @@ pre,
   max-height: 320px;
   overflow-y: auto;
 }
+
+/* Sidebar scroll & links */
+.sidebar-scroll {
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.mode-row {
+  text-decoration: none;
+}
+
+/* Subtle drafting-paper dot grid on main column (quiet, unslopped) */
+.main-column {
+  background-image: radial-gradient(rgba(237, 237, 237, 0.045) 1px, transparent 1px);
+  background-size: 24px 24px;
+  background-position: 0 0;
+}
+
+.stat-card {
+  transition: border-color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease);
+}
+
+.stat-card:hover {
+  border-color: var(--hairline-strong);
+  background-color: #1c1c1f;
+}
+
+/* Modals (Welcome & Official Turnitin Report) */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background-color: rgba(8, 8, 10, 0.72);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  animation: fadeIn 180ms var(--ease);
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.modal-panel {
+  width: 100%;
+  max-width: 560px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background-color: var(--bg-card);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--r-panel);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+  animation: modalRise 240ms var(--ease);
+}
+
+.modal-panel-wide {
+  max-width: 680px;
+}
+
+@keyframes modalRise {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.modal-head {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--hairline);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.modal-body {
+  padding: 20px 24px;
+}
+
+.modal-title {
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+  margin-bottom: 14px;
+}
+
+.modal-prose {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 14px;
+  line-height: 1.68;
+  color: var(--text-secondary);
+}
+
+.modal-foot {
+  padding: 14px 24px;
+  border-top: 1px solid var(--hairline);
+  background-color: #161618;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.social-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 20px;
+}
+
+@media (max-width: 520px) {
+  .social-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.social-grid a {
+  text-decoration: none;
+}
+
+.honest-note {
+  padding: 12px 16px;
+  border-radius: var(--r-control);
+  background-color: var(--bg-input);
+  border: 1px solid var(--hairline);
+  border-left: 2px solid var(--accent);
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+  margin-bottom: 16px;
+}
+
+.order-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+@media (max-width: 600px) {
+  .order-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.order-box {
+  background-color: var(--bg-input);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-card);
+  padding: 16px;
+}
+
+/* Admin Gate & Meters */
+.admin-gate-shell {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background-image: radial-gradient(rgba(237, 237, 237, 0.045) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.admin-gate-card {
+  width: 100%;
+  max-width: 380px;
+  padding: 24px;
+}
+
+.meter-track {
+  height: 6px;
+  width: 100%;
+  background-color: var(--bg-input);
+  border-radius: 3px;
+  overflow: hidden;
+  border: 1px solid var(--hairline);
+}
+
+.meter-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 320ms var(--ease);
+}

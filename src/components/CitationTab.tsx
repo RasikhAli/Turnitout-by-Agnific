@@ -8,6 +8,7 @@ import {
   generateCitations,
 } from '../engine/citationEngine';
 import { triggerDownload } from '../engine/docProcessor';
+import { trackEvent } from '../lib/analytics';
 
 const SAMPLE_PAPER_TEXT = `Transformer neural architectures have reshaped natural language understanding by replacing recurrent sequence steps with parallel self-attention layers. Deep representation learning allows large-scale models to extract hierarchical features directly from raw text and sensor data. In information-theoretic analysis, compression and entropy provide practical bounds on predictability across long token streams. Meanwhile, empirical validation and careful experimental design remain essential for minimizing statistical bias in published findings.`;
 
@@ -31,6 +32,12 @@ export const CitationTab: React.FC<CitationTabProps> = ({ initialText }) => {
       maxCitations: maxCitations === 'auto' ? 'auto' : Number(maxCitations),
     });
     setResult(res);
+    void trackEvent({
+      feature: 'citations',
+      detail: `${DISCIPLINE_LABELS[res.detectedDiscipline]} · ${style.toUpperCase()}`,
+      wordCount: text.trim().split(/\s+/).filter(Boolean).length,
+      editsApplied: res.inserted.length,
+    });
   };
 
   const copyContent = async (key: string, content: string) => {

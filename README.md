@@ -84,9 +84,21 @@ npm test
 npm run build
 ```
 
+## Firebase Analytics & `/admin` Dashboard
+
+Turnitout includes a built-in `/admin` analytics console to track feature runs, words processed, average AI-risk reduction, and Turnitin report orders.
+
+1. Copy `.env.example` to `.env`:
+   ```bash
+   cp .env.example .env
+   ```
+2. Add your **Firebase Web App** credentials (`VITE_FIREBASE_*`) and your chosen `/admin` credentials (`VITE_ADMIN_USERNAME`, `VITE_ADMIN_PASSWORD`) in `.env` (or in Vercel/Netlify environment variables).
+3. In Firebase Console → **Firestore Database**, create a database and allow client writes to `turnitout_events`.
+4. Visit `/admin` in your browser to sign in and inspect live analytics (if `.env` is not configured yet, `/admin` falls back to local browser storage automatically).
+
 ## Deployment
 
-Turnitout by Agnific runs **100% client-side** with zero backend requirements. Deploy the `dist/` folder directly to **Vercel**, **Netlify**, **Cloudflare Pages**, or **GitHub Pages**.
+Turnitout by Agnific runs **100% client-side** with zero backend requirements. Deploy the `dist/` folder directly to **Vercel**, **Netlify**, **Cloudflare Pages**, or **GitHub Pages** (configure SPA fallback rewrite to `index.html` so `/admin` resolves directly).
 
 ---
 

@@ -18,6 +18,8 @@ import {
   triggerDownload,
 } from '../engine/docProcessor';
 import { CadenceWaveChart } from './CadenceWaveChart';
+import { AnimatedNumber } from './AnimatedNumber';
+import { trackEvent } from '../lib/analytics';
 
 const SAMPLE_AI_TEXT = `In today's fast-paced world, it is important to note that artificial intelligence plays a pivotal role in modern academic research. Furthermore, researchers increasingly utilize large language models to delve into multifaceted datasets — uncovering hidden patterns — and generate comprehensive overviews of existing literature. However, it is worth noting that automated outputs often exhibit uniform sentence structures and predictable phrasing. Moreover, this phenomenon underscores the importance of establishing a robust framework to facilitate authentic human expression. In conclusion, it can be seen that thoughtful editorial refinement is of paramount importance for ensuring clarity, originality, and scholarly rigor (Vaswani et al., 2017).`;
 
@@ -85,8 +87,19 @@ export const HumanizerTab: React.FC<HumanizerTabProps> = ({
   const runHumanizer = (customSeed?: number, textOverride?: string) => {
     const src = textOverride ?? inputText;
     if (!src.trim()) return;
+    const before = analyzeEntropyAndSignature(src);
     const res = humanizeText(src, { ...options, seed: customSeed });
+    const after = analyzeEntropyAndSignature(res.output);
     setResult(res);
+    void trackEvent({
+      feature: 'humanizer',
+      detail: `${options.mode} · ${options.intensity} · ${options.tone}`,
+      wordCount: res.outputWordCount,
+      editsApplied: res.totalChanges,
+      riskBefore: before.aiRiskScore,
+      riskAfter: after.aiRiskScore,
+      watermarksRemoved: res.watermarkAudit.totalRemoved,
+    });
   };
 
   const handleAcceptAndRerun = () => {
@@ -123,6 +136,14 @@ export const HumanizerTab: React.FC<HumanizerTabProps> = ({
     try {
       const processed = await processUploadedFiles(Array.from(files), options, true);
       setProcessedFiles((prev) => [...processed, ...prev]);
+      const totalWords = processed.reduce((s, p) => s + p.stats.outputWordCount, 0);
+      const totalEdits = processed.reduce((s, p) => s + p.stats.totalChanges, 0);
+      void trackEvent({
+        feature: 'batch_files',
+        detail: `${processed.length} file(s)`,
+        wordCount: totalWords,
+        editsApplied: totalEdits,
+      });
     } catch (err) {
       setFileError(err instanceof Error ? err.message : 'Unable to process file');
     } finally {
@@ -516,7 +537,7 @@ export const HumanizerTab: React.FC<HumanizerTabProps> = ({
             <div className="stat-card">
               <div className="stat-label">Pattern risk</div>
               <div className={`stat-value ${afterCheck.aiRiskScore < beforeCheck.aiRiskScore ? 'c-positive' : ''}`}>
-                {afterCheck.aiRiskScore}%
+                <AnimatedNumber value={afterCheck.aiRiskScore} suffix="%" />
               </div>
               <div className="stat-delta">
                 {afterCheck.aiRiskScore - beforeCheck.aiRiskScore} pts vs source ({beforeCheck.aiRiskScore}%)
@@ -525,7 +546,7 @@ export const HumanizerTab: React.FC<HumanizerTabProps> = ({
 
             <div className="stat-card">
               <div className="stat-label">Sentence burstiness</div>
-              <div className="stat-value">{afterCheck.burstinessScore}</div>
+              <div className="stat-value"><AnimatedNumber value={afterCheck.burstinessScore} /></div>
               <div className="stat-delta">
                 {afterCheck.burstinessScore >= beforeCheck.burstinessScore ? '+' : ''}
                 {afterCheck.burstinessScore - beforeCheck.burstinessScore} vs source ({beforeCheck.burstinessScore})
@@ -534,7 +555,7 @@ export const HumanizerTab: React.FC<HumanizerTabProps> = ({
 
             <div className="stat-card">
               <div className="stat-label">Word count</div>
-              <div className="stat-value">{result.outputWordCount}</div>
+              <div className="stat-value"><AnimatedNumber value={result.outputWordCount} /></div>
               <div className="stat-delta">
                 {result.wordDeltaPercent > 0 ? `+${result.wordDeltaPercent}%` : `${result.wordDeltaPercent}%`} vs {result.originalWordCount} words
               </div>
@@ -542,7 +563,7 @@ export const HumanizerTab: React.FC<HumanizerTabProps> = ({
 
             <div className="stat-card">
               <div className="stat-label">Edits applied</div>
-              <div className="stat-value">{result.totalChanges}</div>
+              <div className="stat-value"><AnimatedNumber value={result.totalChanges} /></div>
               <div className="stat-delta">
                 {result.watermarkAudit.totalRemoved} watermarks stripped
               </div>
