@@ -5,6 +5,11 @@
 <h1 align="center">Turnitout by Agnific</h1>
 
 <p align="center">
+  <a href="https://turnitout.agnific.com/"><strong>Live App: turnitout.agnific.com</strong></a> ·
+  <a href="https://www.agnific.com"><strong>Agnific</strong></a>
+</p>
+
+<p align="center">
   <strong>Free, privacy-first, deterministic manuscript workbench for students, researchers, and professionals.</strong><br />
   Rewrite rhythm, strip invisible Unicode watermarks &amp; document metadata, inspect zlib compression entropy and burstiness, compare visual side-by-side diffs, and generate academic citations — 100% locally in your browser with zero generative AI and zero server uploads.
 </p>

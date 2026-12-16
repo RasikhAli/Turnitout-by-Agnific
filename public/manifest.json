@@ -1,0 +1,22 @@
+{
+  "name": "Turnitout by Agnific",
+  "short_name": "Turnitout",
+  "description": "Free, 100% browser-local, zero-AI humanizer, Unicode watermark purger, entropy checker, and academic citation engine by Agnific.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#09090f",
+  "theme_color": "#0f0f10",
+  "icons": [
+    {
+      "src": "/assets/turnitout-favicon-32.png",
+      "sizes": "32x32",
+      "type": "image/png"
+    },
+    {
+      "src": "/assets/turnitout-favicon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
