@@ -19,13 +19,21 @@ export const AnimatedNumber: React.FC<AnimatedNumberProps> = ({
     const end = value;
     if (start === end) return;
 
-    const duration = 320;
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) {
+      setDisplay(end);
+      prevRef.current = end;
+      return;
+    }
+
+    const duration = 300;
     const startTime = performance.now();
     let rafId = 0;
 
     const step = (now: number) => {
       const t = Math.min(1, (now - startTime) / duration);
-      // easeOutQuart matching cubic-bezier(0.22, 1, 0.36, 1)
       const eased = 1 - Math.pow(1 - t, 4);
       const current = Math.round(start + (end - start) * eased);
       setDisplay(current);
@@ -41,7 +49,13 @@ export const AnimatedNumber: React.FC<AnimatedNumberProps> = ({
   }, [value]);
 
   return (
-    <span className="tabular">
+    <span
+      className="tabular"
+      style={{
+        display: 'inline-block',
+        fontVariantNumeric: 'tabular-nums',
+      }}
+    >
       {prefix}
       {display.toLocaleString()}
       {suffix}

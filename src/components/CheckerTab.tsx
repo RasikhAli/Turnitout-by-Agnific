@@ -3,6 +3,8 @@ import { Copy, Check } from 'lucide-react';
 import { analyzeEntropyAndSignature } from '../engine/entropyChecker';
 import { purgeWatermarks } from '../engine/watermarkPurger';
 import { CadenceWaveChart } from './CadenceWaveChart';
+import { SpotlightCard } from './SpotlightCard';
+import { AnimatedNumber } from './AnimatedNumber';
 
 interface CheckerTabProps {
   initialText: string;
@@ -60,7 +62,7 @@ export const CheckerTab: React.FC<CheckerTabProps> = ({ initialText, initialRefe
 
       {/* Stat Row */}
       <div className="stat-row">
-        <div className="stat-card">
+        <SpotlightCard className="stat-card">
           <div className="stat-label">Pattern risk</div>
           <div
             className={`stat-value ${
@@ -71,30 +73,30 @@ export const CheckerTab: React.FC<CheckerTabProps> = ({ initialText, initialRefe
                 : 'c-positive'
             }`}
           >
-            {report.aiRiskScore}%
+            <AnimatedNumber value={report.aiRiskScore} suffix="%" />
           </div>
           <div className="stat-delta">{report.verdict}</div>
-        </div>
+        </SpotlightCard>
 
-        <div className="stat-card">
+        <SpotlightCard className="stat-card">
           <div className="stat-label">Compression entropy</div>
-          <div className="stat-value">{report.entropyScore}</div>
+          <div className="stat-value"><AnimatedNumber value={report.entropyScore} /></div>
           <div className="stat-delta">zlib ratio {report.compressionRatio}</div>
-        </div>
+        </SpotlightCard>
 
-        <div className="stat-card">
+        <SpotlightCard className="stat-card">
           <div className="stat-label">Sentence burstiness</div>
-          <div className="stat-value">{report.burstinessScore}</div>
+          <div className="stat-value"><AnimatedNumber value={report.burstinessScore} /></div>
           <div className="stat-delta">Avg {report.avgSentenceLength} words/sentence</div>
-        </div>
+        </SpotlightCard>
 
-        <div className="stat-card">
+        <SpotlightCard className="stat-card">
           <div className="stat-label">Hidden watermarks</div>
           <div className={`stat-value ${report.watermarkAudit.totalRemoved > 0 ? 'c-accent' : 'c-positive'}`}>
-            {report.watermarkAudit.totalRemoved}
+            <AnimatedNumber value={report.watermarkAudit.totalRemoved} />
           </div>
           <div className="stat-delta">{report.watermarkAudit.totalNormalized} exotic spaces or homoglyphs</div>
-        </div>
+        </SpotlightCard>
       </div>
 
       {/* Mirrored Waveform Chart */}

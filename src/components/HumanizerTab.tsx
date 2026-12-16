@@ -19,6 +19,7 @@ import {
 } from '../engine/docProcessor';
 import { CadenceWaveChart } from './CadenceWaveChart';
 import { AnimatedNumber } from './AnimatedNumber';
+import { SpotlightCard } from './SpotlightCard';
 import { trackEvent } from '../lib/analytics';
 
 const SAMPLE_AI_TEXT = `In today's fast-paced world, it is important to note that artificial intelligence plays a pivotal role in modern academic research. Furthermore, researchers increasingly utilize large language models to delve into multifaceted datasets — uncovering hidden patterns — and generate comprehensive overviews of existing literature. However, it is worth noting that automated outputs often exhibit uniform sentence structures and predictable phrasing. Moreover, this phenomenon underscores the importance of establishing a robust framework to facilitate authentic human expression. In conclusion, it can be seen that thoughtful editorial refinement is of paramount importance for ensuring clarity, originality, and scholarly rigor (Vaswani et al., 2017).`;
@@ -534,7 +535,7 @@ export const HumanizerTab: React.FC<HumanizerTabProps> = ({
       {result && beforeCheck && afterCheck && (
         <>
           <div className="stat-row">
-            <div className="stat-card">
+            <SpotlightCard className="stat-card">
               <div className="stat-label">Pattern risk</div>
               <div className={`stat-value ${afterCheck.aiRiskScore < beforeCheck.aiRiskScore ? 'c-positive' : ''}`}>
                 <AnimatedNumber value={afterCheck.aiRiskScore} suffix="%" />
@@ -542,32 +543,32 @@ export const HumanizerTab: React.FC<HumanizerTabProps> = ({
               <div className="stat-delta">
                 {afterCheck.aiRiskScore - beforeCheck.aiRiskScore} pts vs source ({beforeCheck.aiRiskScore}%)
               </div>
-            </div>
+            </SpotlightCard>
 
-            <div className="stat-card">
+            <SpotlightCard className="stat-card">
               <div className="stat-label">Sentence burstiness</div>
               <div className="stat-value"><AnimatedNumber value={afterCheck.burstinessScore} /></div>
               <div className="stat-delta">
                 {afterCheck.burstinessScore >= beforeCheck.burstinessScore ? '+' : ''}
                 {afterCheck.burstinessScore - beforeCheck.burstinessScore} vs source ({beforeCheck.burstinessScore})
               </div>
-            </div>
+            </SpotlightCard>
 
-            <div className="stat-card">
+            <SpotlightCard className="stat-card">
               <div className="stat-label">Word count</div>
               <div className="stat-value"><AnimatedNumber value={result.outputWordCount} /></div>
               <div className="stat-delta">
                 {result.wordDeltaPercent > 0 ? `+${result.wordDeltaPercent}%` : `${result.wordDeltaPercent}%`} vs {result.originalWordCount} words
               </div>
-            </div>
+            </SpotlightCard>
 
-            <div className="stat-card">
+            <SpotlightCard className="stat-card">
               <div className="stat-label">Edits applied</div>
               <div className="stat-value"><AnimatedNumber value={result.totalChanges} /></div>
               <div className="stat-delta">
                 {result.watermarkAudit.totalRemoved} watermarks stripped
               </div>
-            </div>
+            </SpotlightCard>
           </div>
 
           <div className="asymmetric-grid">

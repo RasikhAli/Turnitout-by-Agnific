@@ -9,6 +9,8 @@ import {
   Star,
   Linkedin,
   Globe,
+  Menu,
+  X,
 } from 'lucide-react';
 import { HumanizerTab } from './components/HumanizerTab';
 import { CheckerTab } from './components/CheckerTab';
@@ -46,11 +48,19 @@ export const App: React.FC = () => {
     }
   });
   const [turnitinOpen, setTurnitinOpen] = useState<boolean>(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
 
   useEffect(() => {
     const onPop = () => setIsAdminRoute(isAdminPath());
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    };
     window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('popstate', onPop);
+      window.removeEventListener('keydown', onKey);
+    };
   }, []);
 
   const exitAdmin = () => {
@@ -108,26 +118,44 @@ export const App: React.FC = () => {
 
   return (
     <div className="workbench">
-      <aside className="sidebar">
+      {mobileMenuOpen && (
+        <div
+          className="drawer-backdrop"
+          onClick={() => setMobileMenuOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+      <aside className={`sidebar ${mobileMenuOpen ? 'open' : ''}`}>
         <div className="sidebar-scroll">
-          <a
-            href="#top"
-            className="brand-row"
-            onClick={(e) => {
-              e.preventDefault();
-              setActiveTab('humanizer');
-            }}
-          >
-            <img
-              src="/assets/turnitout-mark-flat.svg"
-              alt="Turnitout"
-              className="brand-mark"
-            />
-            <div>
-              <div className="brand-name">Turnitout</div>
-              <div className="brand-by">by Agnific</div>
-            </div>
-          </a>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <a
+              href="#top"
+              className="brand-row"
+              onClick={(e) => {
+                e.preventDefault();
+                setActiveTab('humanizer');
+                setMobileMenuOpen(false);
+              }}
+            >
+              <img
+                src="/assets/turnitout-mark-flat.svg"
+                alt="Turnitout"
+                className="brand-mark"
+              />
+              <div>
+                <div className="brand-name">Turnitout</div>
+                <div className="brand-by">by Agnific</div>
+              </div>
+            </a>
+            <button
+              type="button"
+              className="btn btn-quiet mobile-only-btn"
+              onClick={() => setMobileMenuOpen(false)}
+              aria-label="Close navigation"
+            >
+              <X size={16} strokeWidth={1.5} />
+            </button>
+          </div>
 
           <div className="nav-section">
             <div className="nav-section-label">Workbench</div>
@@ -137,7 +165,10 @@ export const App: React.FC = () => {
                   key={item.id}
                   type="button"
                   className={`nav-item ${activeTab === item.id ? 'active' : ''}`}
-                  onClick={() => setActiveTab(item.id)}
+                  onClick={() => {
+                    setActiveTab(item.id);
+                    setMobileMenuOpen(false);
+                  }}
                 >
                   <span className="nav-icon">{item.icon}</span>
                   <span>{item.label}</span>
@@ -146,7 +177,10 @@ export const App: React.FC = () => {
               <button
                 type="button"
                 className="nav-item"
-                onClick={() => setTurnitinOpen(true)}
+                onClick={() => {
+                  setTurnitinOpen(true);
+                  setMobileMenuOpen(false);
+                }}
               >
                 <span className="nav-icon">
                   <FileCheck2 size={16} strokeWidth={1.5} />
@@ -170,6 +204,7 @@ export const App: React.FC = () => {
                     onClick={() => {
                       setSelectedMode(m.id);
                       setActiveTab('humanizer');
+                      setMobileMenuOpen(false);
                     }}
                   >
                     <span className="mode-dot" style={{ backgroundColor: m.dot }} />
@@ -253,13 +288,22 @@ export const App: React.FC = () => {
       <div className="main-column">
         <header className="topbar-strip">
           <div className="topbar-crumb">
+            <button
+              type="button"
+              className="btn btn-quiet mobile-only-btn"
+              style={{ padding: '0 6px', marginLeft: -6 }}
+              onClick={() => setMobileMenuOpen(true)}
+              aria-label="Open navigation"
+            >
+              <Menu size={18} strokeWidth={1.5} />
+            </button>
             <span className="nav-icon">{activeItem.icon}</span>
             <span>{activeItem.label}</span>
           </div>
           <div className="topbar-right">
             <button
               type="button"
-              className="btn btn-quiet"
+              className="btn btn-quiet hide-xs"
               onClick={() => setWelcomeOpen(true)}
             >
               Author&apos;s note
@@ -267,13 +311,13 @@ export const App: React.FC = () => {
             <button
               type="button"
               className="btn btn-secondary"
-              style={{ height: 30, padding: '0 12px', fontSize: 12 }}
+              style={{ height: 32, padding: '0 12px', fontSize: 12 }}
               onClick={() => setTurnitinOpen(true)}
             >
               <FileCheck2 size={16} strokeWidth={1.5} />
-              Official Turnitin report
+              <span className="hide-xs">Official </span>Turnitin report
             </button>
-            <span className="keycap">Ctrl+↵</span>
+            <span className="keycap hide-sm">Ctrl+↵</span>
           </div>
         </header>
 
