@@ -40,7 +40,7 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({ open, onClose }) => 
       <div className="modal-panel" onClick={(e) => e.stopPropagation()}>
         <div className="modal-head">
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <img src="/assets/turnitout-mark-flat.svg" alt="Turnitout" style={{ width: 24, height: 24 }} />
+            <img src="/assets/turnitout-logo-emblem.png" alt="Turnitout" style={{ width: 28, height: 28, borderRadius: 7, objectFit: 'cover' }} />
             <span className="mono" style={{ fontSize: 12, color: 'var(--text-muted)' }}>
               Note from the author
             </span>

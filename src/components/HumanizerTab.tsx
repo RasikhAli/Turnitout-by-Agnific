@@ -20,6 +20,8 @@ import {
 import { CadenceWaveChart } from './CadenceWaveChart';
 import { AnimatedNumber } from './AnimatedNumber';
 import { SpotlightCard } from './SpotlightCard';
+import { RiskGauge } from './RiskGauge';
+import { SignalMarquee } from './SignalMarquee';
 import { trackEvent } from '../lib/analytics';
 
 const SAMPLE_AI_TEXT = `In today's fast-paced world, it is important to note that artificial intelligence plays a pivotal role in modern academic research. Furthermore, researchers increasingly utilize large language models to delve into multifaceted datasets — uncovering hidden patterns — and generate comprehensive overviews of existing literature. However, it is worth noting that automated outputs often exhibit uniform sentence structures and predictable phrasing. Moreover, this phenomenon underscores the importance of establishing a robust framework to facilitate authentic human expression. In conclusion, it can be seen that thoughtful editorial refinement is of paramount importance for ensuring clarity, originality, and scholarly rigor (Vaswani et al., 2017).`;
@@ -178,54 +180,123 @@ export const HumanizerTab: React.FC<HumanizerTabProps> = ({
 
   return (
     <div className="section-stack">
-      <div className="page-header">
-        <div>
-          <h1 className="page-title">
-            Humanizer<span className="page-title-muted">{MODE_LABELS[options.mode]}</span>
-          </h1>
-          <p className="page-sub">
-            Refine prose, strip hidden Unicode watermarks, and lock LaTeX, citations, and code structure
-          </p>
+      {/* Flagship Hero Command Bento + Live Risk Instrument */}
+      <div className="hero-bento">
+        <div className="hero-card beam-frame">
+          <div className="hero-brand-head">
+            <img
+              src="/assets/turnitout-logo-emblem.png"
+              alt="Turnitout by Agnific"
+              className="hero-emblem"
+            />
+            <div>
+              <h1 className="hero-display">
+                Rewrite rhythm. Purge watermarks. Keep every fact.
+              </h1>
+              <p className="hero-lead">
+                Deterministic, zero-AI prose refinement for students and professionals — 100% local in your browser with LaTeX, citation, and DOCX XML protection.
+              </p>
+            </div>
+          </div>
+
+          <div className="mode-bento-grid" role="group" aria-label="Workspace mode presets">
+            <button
+              type="button"
+              className={`mode-tile ${options.mode === 'text' ? 'active' : ''}`}
+              onClick={() => {
+                setMode('text');
+                setInputText(SAMPLE_AI_TEXT);
+                setResult(null);
+              }}
+            >
+              <div className="mode-tile-title">
+                <span>Prose & Essays</span>
+                <span className="mono" style={{ fontSize: 11, color: 'var(--text-muted)' }}>.docx</span>
+              </div>
+              <div className="mode-tile-desc">Best-of-5 seed rhythm & cliché removal</div>
+            </button>
+
+            <button
+              type="button"
+              className={`mode-tile ${options.mode === 'latex' ? 'active' : ''}`}
+              onClick={() => {
+                setMode('latex');
+                setInputText(SAMPLE_LATEX);
+                setResult(null);
+              }}
+            >
+              <div className="mode-tile-title">
+                <span>LaTeX Manuscript</span>
+                <span className="mono" style={{ fontSize: 11, color: 'var(--text-muted)' }}>.tex</span>
+              </div>
+              <div className="mode-tile-desc">Locks equations, macros & \cite&#123;&#125;</div>
+            </button>
+
+            <button
+              type="button"
+              className={`mode-tile ${options.mode === 'code' ? 'active' : ''}`}
+              onClick={() => {
+                setMode('code');
+                setInputText(SAMPLE_CODE);
+                setResult(null);
+              }}
+            >
+              <div className="mode-tile-title">
+                <span>Source Comments</span>
+                <span className="mono" style={{ fontSize: 11, color: 'var(--text-muted)' }}>.py/.ts</span>
+              </div>
+              <div className="mode-tile-desc">Edits docstrings only, code untouched</div>
+            </button>
+          </div>
         </div>
-        <div className="segmented" role="group" aria-label="Sample presets">
-          <button
-            type="button"
-            className={`seg-btn ${options.mode === 'text' ? 'active' : ''}`}
-            onClick={() => {
-              setMode('text');
-              setInputText(SAMPLE_AI_TEXT);
-              setResult(null);
-            }}
-          >
-            Essay sample
-          </button>
-          <button
-            type="button"
-            className={`seg-btn ${options.mode === 'latex' ? 'active' : ''}`}
-            onClick={() => {
-              setMode('latex');
-              setInputText(SAMPLE_LATEX);
-              setResult(null);
-            }}
-          >
-            LaTeX sample
-          </button>
-          <button
-            type="button"
-            className={`seg-btn ${options.mode === 'code' ? 'active' : ''}`}
-            onClick={() => {
-              setMode('code');
-              setInputText(SAMPLE_CODE);
-              setResult(null);
-            }}
-          >
-            Code sample
-          </button>
+
+        <div className="instrument-card">
+          <div className="card-head" style={{ marginBottom: 0 }}>
+            <div>
+              <div className="card-title">Live detector telemetry</div>
+              <div className="card-meta">Real-time zlib entropy & burstiness readout</div>
+            </div>
+            <span className="tag">{MODE_LABELS[options.mode]}</span>
+          </div>
+
+          <div className="gauge-pair">
+            <RiskGauge score={beforeCheck?.aiRiskScore ?? 0} label="Source draft" />
+            <div style={{ color: 'var(--text-muted)', fontFamily: 'IBM Plex Mono, monospace', fontSize: 16 }}>
+              →
+            </div>
+            <RiskGauge
+              score={afterCheck ? afterCheck.aiRiskScore : beforeCheck?.aiRiskScore ?? 0}
+              label={afterCheck ? 'Refined output' : 'Run to compare'}
+            />
+          </div>
+
+          <div className="instrument-foot">
+            <div className="mini-metric">
+              <span className="mini-metric-label">Burstiness</span>
+              <span className="mini-metric-val">
+                <AnimatedNumber value={afterCheck?.burstinessScore ?? beforeCheck?.burstinessScore ?? 0} />
+              </span>
+            </div>
+            <div className="mini-metric">
+              <span className="mini-metric-label">Entropy</span>
+              <span className="mini-metric-val">
+                <AnimatedNumber value={afterCheck?.entropyScore ?? beforeCheck?.entropyScore ?? 0} />
+              </span>
+            </div>
+            <div className="mini-metric">
+              <span className="mini-metric-label">Watermarks</span>
+              <span className="mini-metric-val">
+                <AnimatedNumber value={result?.watermarkAudit.totalRemoved ?? beforeCheck?.watermarkAudit.totalRemoved ?? 0} />
+              </span>
+            </div>
+          </div>
         </div>
       </div>
 
+      <SignalMarquee />
+
       {/* Unified Split Manuscript Workbench */}
-      <div className="manuscript-frame">
+      <div className="manuscript-frame beam-frame">
         <div className="manuscript-toolbar">
           <div className="controls-bar">
             <div className="field">
@@ -486,7 +557,7 @@ export const HumanizerTab: React.FC<HumanizerTabProps> = ({
           <div className="action-group">
             <button
               type="button"
-              className="btn btn-primary"
+              className="btn btn-primary btn-shimmer"
               disabled={!inputText.trim()}
               onClick={() => runHumanizer(options.seed)}
             >

@@ -102,7 +102,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onExit }) => {
       <div className="admin-gate-shell">
         <div className="card admin-gate-card">
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16 }}>
-            <img src="/assets/turnitout-mark-flat.svg" alt="Turnitout" style={{ width: 28, height: 28 }} />
+            <img src="/assets/turnitout-logo-emblem.png" alt="Turnitout" style={{ width: 32, height: 32, borderRadius: 8, objectFit: 'cover' }} />
             <div>
               <div style={{ fontSize: 15, fontWeight: 600 }}>Turnitout Admin</div>
               <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Analytics & usage console</div>

@@ -19,6 +19,7 @@ import { WorkflowTab } from './components/WorkflowTab';
 import { WelcomeModal, SOCIAL_LINKS } from './components/WelcomeModal';
 import { TurnitinReportModal } from './components/TurnitinReportModal';
 import { AdminPage } from './components/AdminPage';
+import { AuroraCanvas } from './components/AuroraCanvas';
 import { DocumentMode } from './engine/masker';
 import { trackEvent } from './lib/analytics';
 
@@ -117,7 +118,9 @@ export const App: React.FC = () => {
   const activeItem = navItems.find((n) => n.id === activeTab)!;
 
   return (
-    <div className="workbench">
+    <>
+      <AuroraCanvas />
+      <div className="workbench">
       {mobileMenuOpen && (
         <div
           className="drawer-backdrop"
@@ -138,9 +141,9 @@ export const App: React.FC = () => {
               }}
             >
               <img
-                src="/assets/turnitout-mark-flat.svg"
+                src="/assets/turnitout-logo-emblem.png"
                 alt="Turnitout"
-                className="brand-mark"
+                className="brand-mark-img"
               />
               <div>
                 <div className="brand-name">Turnitout</div>
@@ -341,6 +344,7 @@ export const App: React.FC = () => {
       <WelcomeModal open={welcomeOpen} onClose={closeWelcome} />
       <TurnitinReportModal open={turnitinOpen} onClose={() => setTurnitinOpen(false)} />
     </div>
+    </>
   );
 };
 

@@ -35,9 +35,9 @@ export const WorkflowTab: React.FC = () => {
       <div className="card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 24, flexWrap: 'wrap' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
           <img
-            src="/assets/turnitout-mark-flat.svg"
-            alt="Turnitout mark"
-            style={{ width: 44, height: 44 }}
+            src="/assets/turnitout-logo-emblem.png"
+            alt="Turnitout by Agnific"
+            style={{ width: 52, height: 52, borderRadius: 12, objectFit: 'cover', border: '1px solid rgba(255,255,255,0.14)' }}
           />
           <div>
             <div style={{ fontSize: 16, fontWeight: 500, color: 'var(--text-primary)' }}>
