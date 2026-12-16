@@ -9,6 +9,8 @@ export type AnalyticsFeature =
   | 'turnitin_order'
   | 'social_click';
 
+export type TimeRangeFilter = '24h' | '7d' | '30d' | 'all';
+
 export interface AnalyticsEvent {
   id?: string;
   sessionId: string;
@@ -24,15 +26,41 @@ export interface AnalyticsEvent {
   createdAt: number;
 }
 
+export interface DailyBucket {
+  label: string;
+  dateKey: string;
+  runs: number;
+  words: number;
+}
+
+export interface NamedCount {
+  label: string;
+  count: number;
+}
+
 export interface AdminSummary {
   totalRuns: number;
+  runsLast24h: number;
   uniqueSessions: number;
+  avgRunsPerSession: number;
   totalWords: number;
+  avgWordsPerRun: number;
+  totalEdits: number;
+  totalWatermarks: number;
+  avgRiskBefore: number;
+  avgRiskAfter: number;
   avgRiskDrop: number;
   turnitinOrders: number;
+  turnitinTotalDocs: number;
   turnitinEstimatedPkr: number;
+  turnitinEstimatedUsd: number;
   byFeature: Record<AnalyticsFeature, number>;
+  dailySeries: DailyBucket[];
+  modeBreakdown: NamedCount[];
+  socialBreakdown: NamedCount[];
+  recentOrders: AnalyticsEvent[];
   recentEvents: AnalyticsEvent[];
+  allEventsCount: number;
   source: 'firebase' | 'local';
 }
 
@@ -67,7 +95,7 @@ function readLocalEvents(): AnalyticsEvent[] {
 function writeLocalEvent(ev: AnalyticsEvent): void {
   try {
     const existing = readLocalEvents();
-    const updated = [ev, ...existing].slice(0, 500);
+    const updated = [ev, ...existing].slice(0, 1000);
     localStorage.setItem(LOCAL_EVENTS_KEY, JSON.stringify(updated));
   } catch {
     // Ignore quota errors
@@ -77,7 +105,6 @@ function writeLocalEvent(ev: AnalyticsEvent): void {
 export async function trackEvent(
   payload: Omit<AnalyticsEvent, 'sessionId' | 'createdAt' | 'id'>
 ): Promise<void> {
-  // Strip undefined properties because Firebase Realtime Database rejects undefined values
   const cleanPayload: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(payload)) {
     if (v !== undefined) cleanPayload[k] = v;
@@ -89,7 +116,6 @@ export async function trackEvent(
     createdAt: Date.now(),
   };
 
-  // Always keep a local mirror for offline / instant fallback
   writeLocalEvent(event);
 
   const db = getRealtimeDb();
@@ -102,29 +128,21 @@ export async function trackEvent(
   }
 }
 
-export async function fetchAnalyticsSummary(): Promise<AdminSummary> {
-  const db = getRealtimeDb();
-  let events: AnalyticsEvent[] = [];
-  let source: 'firebase' | 'local' = 'local';
+export function buildAdminSummary(
+  allEvents: AnalyticsEvent[],
+  source: 'firebase' | 'local',
+  range: TimeRangeFilter = 'all'
+): AdminSummary {
+  const now = Date.now();
+  const rangeMs: Record<TimeRangeFilter, number> = {
+    '24h': 24 * 60 * 60 * 1000,
+    '7d': 7 * 24 * 60 * 60 * 1000,
+    '30d': 30 * 24 * 60 * 60 * 1000,
+    all: Infinity,
+  };
 
-  if (db) {
-    try {
-      const q = query(ref(db, RTDB_NODE), orderByChild('createdAt'), limitToLast(500));
-      const snap = await get(q);
-      if (snap.exists()) {
-        const val = snap.val() as Record<string, Omit<AnalyticsEvent, 'id'>>;
-        events = Object.entries(val)
-          .map(([id, data]) => ({ id, ...data }))
-          .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-      }
-      source = 'firebase';
-    } catch {
-      events = readLocalEvents();
-      source = 'local';
-    }
-  } else {
-    events = readLocalEvents();
-  }
+  const cutoff = range === 'all' ? 0 : now - rangeMs[range];
+  const events = allEvents.filter((e) => (e.createdAt || 0) >= cutoff);
 
   const byFeature: Record<AnalyticsFeature, number> = {
     humanizer: 0,
@@ -136,39 +154,147 @@ export async function fetchAnalyticsSummary(): Promise<AdminSummary> {
   };
 
   const sessions = new Set<string>();
+  let runsLast24h = 0;
   let totalWords = 0;
-  let riskDropSum = 0;
-  let riskDropCount = 0;
+  let wordBearingRuns = 0;
+  let totalEdits = 0;
+  let totalWatermarks = 0;
+  let riskBeforeSum = 0;
+  let riskAfterSum = 0;
+  let riskCount = 0;
   let turnitinOrders = 0;
+  let turnitinTotalDocs = 0;
   let turnitinEstimatedPkr = 0;
+
+  const modeCounts = new Map<string, number>();
+  const socialCounts = new Map<string, number>();
+  const recentOrders: AnalyticsEvent[] = [];
+
+  // Build 7-day buckets
+  const dailyMap = new Map<string, DailyBucket>();
+  const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  for (let d = 6; d >= 0; d--) {
+    const dt = new Date(now - d * 24 * 60 * 60 * 1000);
+    const key = dt.toISOString().slice(0, 10);
+    dailyMap.set(key, {
+      dateKey: key,
+      label: `${dayNames[dt.getDay()]} ${dt.getDate()}`,
+      runs: 0,
+      words: 0,
+    });
+  }
 
   for (const ev of events) {
     sessions.add(ev.sessionId);
+    if (now - (ev.createdAt || 0) <= 24 * 60 * 60 * 1000) {
+      runsLast24h++;
+    }
     if (byFeature[ev.feature] !== undefined) {
       byFeature[ev.feature]++;
     }
-    totalWords += ev.wordCount || 0;
-    if (typeof ev.riskBefore === 'number' && typeof ev.riskAfter === 'number') {
-      riskDropSum += ev.riskBefore - ev.riskAfter;
-      riskDropCount++;
+    if (ev.wordCount > 0) {
+      totalWords += ev.wordCount;
+      wordBearingRuns++;
     }
+    totalEdits += ev.editsApplied || 0;
+    totalWatermarks += ev.watermarksRemoved || 0;
+
+    if (typeof ev.riskBefore === 'number' && typeof ev.riskAfter === 'number') {
+      riskBeforeSum += ev.riskBefore;
+      riskAfterSum += ev.riskAfter;
+      riskCount++;
+    }
+
     if (ev.feature === 'turnitin_order') {
       turnitinOrders++;
+      turnitinTotalDocs += ev.orderDocs || 1;
       turnitinEstimatedPkr += ev.orderTotalPkr || 0;
+      recentOrders.push(ev);
+    }
+
+    if (ev.feature === 'humanizer' && ev.detail) {
+      const firstPart = ev.detail.split('·')[0]?.trim() || 'text';
+      const label =
+        firstPart === 'latex' ? 'LaTeX (.tex)' : firstPart === 'code' ? 'Source code' : 'Prose & essays';
+      modeCounts.set(label, (modeCounts.get(label) || 0) + 1);
+    }
+
+    if (ev.feature === 'social_click' && ev.detail) {
+      const cleanLabel = ev.detail.includes(':') ? ev.detail.split(':').slice(1).join(':').trim() : ev.detail;
+      socialCounts.set(cleanLabel, (socialCounts.get(cleanLabel) || 0) + 1);
+    }
+
+    const dayKey = new Date(ev.createdAt || now).toISOString().slice(0, 10);
+    const bucket = dailyMap.get(dayKey);
+    if (bucket) {
+      bucket.runs += 1;
+      bucket.words += ev.wordCount || 0;
     }
   }
 
+  const avgRiskBefore = riskCount > 0 ? Math.round((riskBeforeSum / riskCount) * 10) / 10 : 0;
+  const avgRiskAfter = riskCount > 0 ? Math.round((riskAfterSum / riskCount) * 10) / 10 : 0;
+  const avgRiskDrop = riskCount > 0 ? Math.round(((riskBeforeSum - riskAfterSum) / riskCount) * 10) / 10 : 0;
+
   return {
     totalRuns: events.length,
+    runsLast24h,
     uniqueSessions: sessions.size,
+    avgRunsPerSession:
+      sessions.size > 0 ? Math.round((events.length / sessions.size) * 10) / 10 : 0,
     totalWords,
-    avgRiskDrop: riskDropCount > 0 ? Math.round((riskDropSum / riskDropCount) * 10) / 10 : 0,
+    avgWordsPerRun: wordBearingRuns > 0 ? Math.round(totalWords / wordBearingRuns) : 0,
+    totalEdits,
+    totalWatermarks,
+    avgRiskBefore,
+    avgRiskAfter,
+    avgRiskDrop,
     turnitinOrders,
+    turnitinTotalDocs,
     turnitinEstimatedPkr,
+    turnitinEstimatedUsd: Math.round((turnitinEstimatedPkr / 275) * 100) / 100,
     byFeature,
-    recentEvents: events.slice(0, 60),
+    dailySeries: Array.from(dailyMap.values()),
+    modeBreakdown: Array.from(modeCounts.entries())
+      .map(([label, count]) => ({ label, count }))
+      .sort((a, b) => b.count - a.count),
+    socialBreakdown: Array.from(socialCounts.entries())
+      .map(([label, count]) => ({ label, count }))
+      .sort((a, b) => b.count - a.count),
+    recentOrders: recentOrders.slice(0, 20),
+    recentEvents: events.slice(0, 100),
+    allEventsCount: allEvents.length,
     source,
   };
+}
+
+export async function fetchRawAnalyticsEvents(): Promise<{
+  events: AnalyticsEvent[];
+  source: 'firebase' | 'local';
+}> {
+  const db = getRealtimeDb();
+  if (db) {
+    try {
+      const q = query(ref(db, RTDB_NODE), orderByChild('createdAt'), limitToLast(1000));
+      const snap = await get(q);
+      if (snap.exists()) {
+        const val = snap.val() as Record<string, Omit<AnalyticsEvent, 'id'>>;
+        const events = Object.entries(val)
+          .map(([id, data]) => ({ id, ...data }))
+          .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        return { events, source: 'firebase' };
+      }
+      return { events: [], source: 'firebase' };
+    } catch {
+      return { events: readLocalEvents(), source: 'local' };
+    }
+  }
+  return { events: readLocalEvents(), source: 'local' };
+}
+
+export async function fetchAnalyticsSummary(range: TimeRangeFilter = 'all'): Promise<AdminSummary> {
+  const { events, source } = await fetchRawAnalyticsEvents();
+  return buildAdminSummary(events, source, range);
 }
 
 export function clearLocalAnalytics(): void {
