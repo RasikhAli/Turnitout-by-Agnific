@@ -6,6 +6,7 @@ import {
   HumanizeOptions,
   HumanizeResult,
   HumanizeTone,
+  computeWordDiff,
   countWords,
   humanizeText,
 } from '../engine/humanizer';
@@ -70,8 +71,32 @@ export const HumanizerTab: React.FC<HumanizerTabProps> = ({
     mode: externalMode,
   });
   const [result, setResult] = useState<HumanizeResult | null>(null);
-  const [viewMode, setViewMode] = useState<'clean' | 'diff'>('clean');
+  const [viewMode, setViewMode] = useState<'clean' | 'sync' | 'diff'>('clean');
+  const [changedOnly, setChangedOnly] = useState(false);
   const [copied, setCopied] = useState(false);
+
+  const srcTextareaRef = useRef<HTMLTextAreaElement>(null);
+  const outTextareaRef = useRef<HTMLTextAreaElement>(null);
+  const scrollLockRef = useRef<'src' | 'out' | null>(null);
+  const scrollRafRef = useRef<number>(0);
+
+  const handleTextareaScroll = (source: 'src' | 'out') => {
+    if (scrollLockRef.current && scrollLockRef.current !== source) return;
+    const from = source === 'src' ? srcTextareaRef.current : outTextareaRef.current;
+    const to = source === 'src' ? outTextareaRef.current : srcTextareaRef.current;
+    if (!from || !to) return;
+
+    const fromMax = from.scrollHeight - from.clientHeight;
+    const toMax = to.scrollHeight - to.clientHeight;
+    if (fromMax <= 0 || toMax <= 0) return;
+
+    scrollLockRef.current = source;
+    to.scrollTop = (from.scrollTop / fromMax) * toMax;
+    cancelAnimationFrame(scrollRafRef.current);
+    scrollRafRef.current = requestAnimationFrame(() => {
+      scrollLockRef.current = null;
+    });
+  };
 
   const [dragging, setDragging] = useState(false);
   const [processingFiles, setProcessingFiles] = useState(false);
@@ -188,6 +213,33 @@ export const HumanizerTab: React.FC<HumanizerTabProps> = ({
   const afterCheck = useMemo(
     () => (result ? analyzeEntropyAndSignature(result.output) : null),
     [result]
+  );
+
+  // Paragraph-by-paragraph diff so 10,000+ word documents highlight accurately & scroll at 60fps
+  const paragraphDiffs = useMemo(() => {
+    if (!result) return [];
+    const origParas = inputText.split(/\n{2,}/).filter((p) => p.trim().length > 0);
+    const revParas = result.output.split(/\n{2,}/).filter((p) => p.trim().length > 0);
+    const maxLen = Math.max(origParas.length, revParas.length);
+    const rows: Array<{
+      index: number;
+      tokens: ReturnType<typeof computeWordDiff>;
+      changed: boolean;
+    }> = [];
+    for (let i = 0; i < maxLen; i++) {
+      const tokens = computeWordDiff(origParas[i] ?? '', revParas[i] ?? '');
+      rows.push({
+        index: i,
+        tokens,
+        changed: tokens.some((t) => t.type !== 'same'),
+      });
+    }
+    return rows;
+  }, [inputText, result]);
+
+  const visibleDiffs = useMemo(
+    () => (changedOnly ? paragraphDiffs.filter((p) => p.changed) : paragraphDiffs),
+    [paragraphDiffs, changedOnly]
   );
 
   const srcWords = countWords(inputText);
@@ -418,6 +470,110 @@ export const HumanizerTab: React.FC<HumanizerTabProps> = ({
           </div>
         </div>
 
+        {viewMode === 'sync' && result ? (
+          <div>
+            <div className="pane-head" style={{ padding: '0 20px' }}>
+              <div className="action-group">
+                <span className="card-title">Synced side-by-side highlights</span>
+                {activeFileName && (
+                  <span className="tag" style={{ maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {activeFileName}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  className={`rule-toggle ${changedOnly ? 'on' : ''}`}
+                  onClick={() => setChangedOnly((v) => !v)}
+                >
+                  <span className="rule-indicator" aria-hidden="true" />
+                  Changed only ({paragraphDiffs.filter((p) => p.changed).length})
+                </button>
+              </div>
+              <div className="action-group">
+                <div className="segmented" role="group" aria-label="Output display mode">
+                  <button
+                    type="button"
+                    className="seg-btn"
+                    onClick={() => setViewMode('clean')}
+                  >
+                    Edit / Clean
+                  </button>
+                  <button
+                    type="button"
+                    className="seg-btn active"
+                    onClick={() => setViewMode('sync')}
+                  >
+                    Highlighted sync
+                  </button>
+                  <button
+                    type="button"
+                    className="seg-btn"
+                    onClick={() => setViewMode('diff')}
+                  >
+                    Proofreader diff
+                  </button>
+                </div>
+                <button type="button" className="btn btn-quiet" onClick={handleCopy}>
+                  {copied ? <Check size={16} strokeWidth={1.5} /> : <Copy size={16} strokeWidth={1.5} />}
+                  {copied ? 'Copied' : 'Copy'}
+                </button>
+                <button type="button" className="btn btn-quiet" onClick={handleDownloadTxt}>
+                  <Download size={16} strokeWidth={1.5} />
+                  Export
+                </button>
+              </div>
+            </div>
+
+            <div className="synced-diff-header">
+              <div className="synced-diff-head-cell">
+                <span>Source (removed / replaced)</span>
+                <span className="tag-dot" style={{ backgroundColor: 'var(--accent)' }} />
+              </div>
+              <div className="synced-diff-head-cell">
+                <span>Refined output (new phrasing)</span>
+                <span className="tag-dot" style={{ backgroundColor: 'var(--positive)' }} />
+              </div>
+            </div>
+
+            <div className="synced-diff-viewport" style={{ maxHeight: 460 }}>
+              {visibleDiffs.map((p) => (
+                <div key={p.index} className={`synced-diff-row ${p.changed ? 'is-changed' : ''}`}>
+                  <div className="synced-diff-cell">
+                    {p.tokens.map((tok, i) => {
+                      if (tok.type === 'added') return null;
+                      if (tok.type === 'removed') {
+                        return (
+                          <React.Fragment key={i}>
+                            <span className="diff-removed">{tok.text}</span>{' '}
+                          </React.Fragment>
+                        );
+                      }
+                      return <React.Fragment key={i}>{tok.text} </React.Fragment>;
+                    })}
+                  </div>
+                  <div className="synced-diff-cell">
+                    {p.tokens.map((tok, i) => {
+                      if (tok.type === 'removed') return null;
+                      if (tok.type === 'added') {
+                        return (
+                          <React.Fragment key={i}>
+                            <span className="diff-added">{tok.text}</span>{' '}
+                          </React.Fragment>
+                        );
+                      }
+                      return <React.Fragment key={i}>{tok.text} </React.Fragment>;
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="pane-status">
+              <span>{srcWords.toLocaleString()} → {result.outputWordCount.toLocaleString()} words · {result.totalChanges.toLocaleString()} edits</span>
+              <span>Seed #{result.seedUsed}</span>
+            </div>
+          </div>
+        ) : (
         <div className="manuscript-panes">
           {/* Left Source Pane */}
           <div className="manuscript-pane">
@@ -453,6 +609,7 @@ export const HumanizerTab: React.FC<HumanizerTabProps> = ({
                   onClick={() => {
                     setInputText('');
                     setResult(null);
+                    setActiveFileName(null);
                   }}
                 >
                   <Trash2 size={16} strokeWidth={1.5} />
@@ -462,11 +619,13 @@ export const HumanizerTab: React.FC<HumanizerTabProps> = ({
             </div>
 
             <textarea
+              ref={srcTextareaRef}
               className={`pane-editor ${options.mode !== 'text' ? 'code-font' : ''}`}
               placeholder="Paste text, LaTeX, or source code"
               value={inputText}
               onChange={(e) => setInputText(e.target.value)}
               onKeyDown={handleKeyDown}
+              onScroll={() => handleTextareaScroll('src')}
             />
 
             <div className="pane-status">
@@ -484,11 +643,20 @@ export const HumanizerTab: React.FC<HumanizerTabProps> = ({
                   className={`seg-btn ${viewMode === 'clean' ? 'active' : ''}`}
                   onClick={() => setViewMode('clean')}
                 >
-                  Clean
+                  Edit / Clean
+                </button>
+                <button
+                  type="button"
+                  className="seg-btn"
+                  disabled={!result}
+                  onClick={() => setViewMode('sync')}
+                >
+                  Highlighted sync
                 </button>
                 <button
                   type="button"
                   className={`seg-btn ${viewMode === 'diff' ? 'active' : ''}`}
+                  disabled={!result}
                   onClick={() => setViewMode('diff')}
                 >
                   Proofreader diff
@@ -535,30 +703,36 @@ export const HumanizerTab: React.FC<HumanizerTabProps> = ({
 
             {viewMode === 'diff' && result ? (
               <div className="pane-diff">
-                {result.diff.map((tok, i) => {
-                  if (tok.type === 'removed') {
-                    return (
-                      <React.Fragment key={i}>
-                        <span className="diff-removed">{tok.text}</span>{' '}
-                      </React.Fragment>
-                    );
-                  }
-                  if (tok.type === 'added') {
-                    return (
-                      <React.Fragment key={i}>
-                        <span className="diff-added">{tok.text}</span>{' '}
-                      </React.Fragment>
-                    );
-                  }
-                  return <React.Fragment key={i}>{tok.text} </React.Fragment>;
-                })}
+                {paragraphDiffs.map((p) => (
+                  <p key={p.index} className="diff-para diff-para-virtual">
+                    {p.tokens.map((tok, i) => {
+                      if (tok.type === 'removed') {
+                        return (
+                          <React.Fragment key={i}>
+                            <span className="diff-removed">{tok.text}</span>{' '}
+                          </React.Fragment>
+                        );
+                      }
+                      if (tok.type === 'added') {
+                        return (
+                          <React.Fragment key={i}>
+                            <span className="diff-added">{tok.text}</span>{' '}
+                          </React.Fragment>
+                        );
+                      }
+                      return <React.Fragment key={i}>{tok.text} </React.Fragment>;
+                    })}
+                  </p>
+                ))}
               </div>
             ) : (
               <textarea
+                ref={outTextareaRef}
                 readOnly
                 className={`pane-editor ${options.mode !== 'text' ? 'code-font' : ''}`}
                 placeholder="Run refinement to view output"
                 value={result ? result.output : ''}
+                onScroll={() => handleTextareaScroll('out')}
               />
             )}
 
@@ -574,6 +748,7 @@ export const HumanizerTab: React.FC<HumanizerTabProps> = ({
             </div>
           </div>
         </div>
+        )}
 
         <div className="manuscript-footer">
           <div className="action-group">
