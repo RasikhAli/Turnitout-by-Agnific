@@ -4,6 +4,7 @@ import { humanizeText } from './humanizer';
 import { analyzeEntropyAndSignature } from './entropyChecker';
 import { generateCitations } from './citationEngine';
 import { calculateTurnitinPricing } from '../components/TurnitinReportModal';
+import { validateDocumentFile } from './docProcessor';
 
 describe('Turnitout by Agnific — Core Deterministic Engines', () => {
   it('purges zero-width characters, exotic spaces, and homoglyphs', () => {
@@ -102,5 +103,14 @@ describe('Turnitout by Agnific — Core Deterministic Engines', () => {
     expect(five.discountPercent).toBe(30);
     expect(five.totalPkr).toBe(1925);
     expect(five.totalUsd).toBe(7);
+  });
+
+  it('rejects images, PDFs, and unsupported files while allowing docx, tex, and code', () => {
+    expect(validateDocumentFile({ name: 'IMG-20261215-WA0012.jpg', type: 'image/jpeg' }).valid).toBe(false);
+    expect(validateDocumentFile({ name: 'thesis.pdf', type: 'application/pdf' }).valid).toBe(false);
+    expect(validateDocumentFile({ name: 'setup.exe', type: 'application/octet-stream' }).valid).toBe(false);
+    expect(validateDocumentFile({ name: 'FYP_Report.docx', size: 1024 * 500 }).valid).toBe(true);
+    expect(validateDocumentFile({ name: 'paper.tex', size: 2048 }).valid).toBe(true);
+    expect(validateDocumentFile({ name: 'main.py', size: 1024 }).valid).toBe(true);
   });
 });

@@ -181,11 +181,17 @@ export const HumanizerTab: React.FC<HumanizerTabProps> = ({
       }
       const totalWords = processed.reduce((s, p) => s + p.stats.outputWordCount, 0);
       const totalEdits = processed.reduce((s, p) => s + p.stats.totalChanges, 0);
+      const totalWatermarks = processed.reduce((s, p) => s + p.stats.watermarkAudit.totalRemoved, 0);
+      const firstBefore = processed[0] ? analyzeEntropyAndSignature(processed[0].originalText).aiRiskScore : undefined;
+      const firstAfter = processed[0] ? analyzeEntropyAndSignature(processed[0].previewText).aiRiskScore : undefined;
       void trackEvent({
         feature: 'batch_files',
         detail: `${processed.length} file(s) · ${processed[0]?.originalName ?? ''}`,
         wordCount: totalWords,
         editsApplied: totalEdits,
+        riskBefore: firstBefore,
+        riskAfter: firstAfter,
+        watermarksRemoved: totalWatermarks,
       });
     } catch (err) {
       setFileError(err instanceof Error ? err.message : 'Unable to process file');

@@ -23,6 +23,11 @@ export interface AnalyticsEvent {
   watermarksRemoved?: number;
   orderDocs?: number;
   orderTotalPkr?: number;
+  device?: string;
+  os?: string;
+  browser?: string;
+  timezone?: string;
+  screen?: string;
   createdAt: number;
 }
 
@@ -58,6 +63,10 @@ export interface AdminSummary {
   dailySeries: DailyBucket[];
   modeBreakdown: NamedCount[];
   socialBreakdown: NamedCount[];
+  deviceBreakdown: NamedCount[];
+  osBreakdown: NamedCount[];
+  browserBreakdown: NamedCount[];
+  timezoneBreakdown: NamedCount[];
   recentOrders: AnalyticsEvent[];
   recentEvents: AnalyticsEvent[];
   allEventsCount: number;
@@ -102,6 +111,45 @@ function writeLocalEvent(ev: AnalyticsEvent): void {
   }
 }
 
+function getClientContext(): Pick<AnalyticsEvent, 'device' | 'os' | 'browser' | 'timezone' | 'screen'> {
+  if (typeof navigator === 'undefined') {
+    return { device: 'Unknown', os: 'Unknown', browser: 'Unknown', timezone: 'Unknown', screen: 'Unknown' };
+  }
+  const ua = navigator.userAgent || '';
+
+  let device = 'Desktop';
+  if (/iPad|Tablet|PlayBook|Silk|(Android(?!.*Mobile))/i.test(ua)) device = 'Tablet';
+  else if (/Mobile|iPhone|iPod|Android|BlackBerry|IEMobile|Opera Mini/i.test(ua)) device = 'Mobile';
+
+  let os = 'Unknown';
+  if (/Windows/i.test(ua)) os = 'Windows';
+  else if (/Android/i.test(ua)) os = 'Android';
+  else if (/iPhone|iPad|iPod/i.test(ua)) os = 'iOS';
+  else if (/Mac OS X|Macintosh/i.test(ua)) os = 'macOS';
+  else if (/Linux/i.test(ua)) os = 'Linux';
+
+  let browser = 'Other';
+  if (/Edg\//i.test(ua)) browser = 'Edge';
+  else if (/OPR\/|Opera/i.test(ua)) browser = 'Opera';
+  else if (/Firefox\//i.test(ua)) browser = 'Firefox';
+  else if (/Chrome\//i.test(ua) && !/Edg\//i.test(ua)) browser = 'Chrome';
+  else if (/Safari\//i.test(ua) && !/Chrome\//i.test(ua)) browser = 'Safari';
+
+  let timezone = 'Unknown';
+  try {
+    timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Unknown';
+  } catch {
+    timezone = 'Unknown';
+  }
+
+  const screen =
+    typeof window !== 'undefined' && window.screen
+      ? `${window.screen.width}×${window.screen.height}`
+      : 'Unknown';
+
+  return { device, os, browser, timezone, screen };
+}
+
 export async function trackEvent(
   payload: Omit<AnalyticsEvent, 'sessionId' | 'createdAt' | 'id'>
 ): Promise<void> {
@@ -110,8 +158,10 @@ export async function trackEvent(
     if (v !== undefined) cleanPayload[k] = v;
   }
 
+  const ctx = getClientContext();
   const event: AnalyticsEvent = {
     ...(cleanPayload as Omit<AnalyticsEvent, 'sessionId' | 'createdAt' | 'id'>),
+    ...ctx,
     sessionId: getSessionId(),
     createdAt: Date.now(),
   };
@@ -168,6 +218,10 @@ export function buildAdminSummary(
 
   const modeCounts = new Map<string, number>();
   const socialCounts = new Map<string, number>();
+  const deviceCounts = new Map<string, number>();
+  const osCounts = new Map<string, number>();
+  const browserCounts = new Map<string, number>();
+  const tzCounts = new Map<string, number>();
   const recentOrders: AnalyticsEvent[] = [];
 
   // Build 7-day buckets
@@ -224,6 +278,11 @@ export function buildAdminSummary(
       socialCounts.set(cleanLabel, (socialCounts.get(cleanLabel) || 0) + 1);
     }
 
+    if (ev.device) deviceCounts.set(ev.device, (deviceCounts.get(ev.device) || 0) + 1);
+    if (ev.os) osCounts.set(ev.os, (osCounts.get(ev.os) || 0) + 1);
+    if (ev.browser) browserCounts.set(ev.browser, (browserCounts.get(ev.browser) || 0) + 1);
+    if (ev.timezone) tzCounts.set(ev.timezone, (tzCounts.get(ev.timezone) || 0) + 1);
+
     const dayKey = new Date(ev.createdAt || now).toISOString().slice(0, 10);
     const bucket = dailyMap.get(dayKey);
     if (bucket) {
@@ -261,6 +320,19 @@ export function buildAdminSummary(
     socialBreakdown: Array.from(socialCounts.entries())
       .map(([label, count]) => ({ label, count }))
       .sort((a, b) => b.count - a.count),
+    deviceBreakdown: Array.from(deviceCounts.entries())
+      .map(([label, count]) => ({ label, count }))
+      .sort((a, b) => b.count - a.count),
+    osBreakdown: Array.from(osCounts.entries())
+      .map(([label, count]) => ({ label, count }))
+      .sort((a, b) => b.count - a.count),
+    browserBreakdown: Array.from(browserCounts.entries())
+      .map(([label, count]) => ({ label, count }))
+      .sort((a, b) => b.count - a.count),
+    timezoneBreakdown: Array.from(tzCounts.entries())
+      .map(([label, count]) => ({ label, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 8),
     recentOrders: recentOrders.slice(0, 20),
     recentEvents: events.slice(0, 100),
     allEventsCount: allEvents.length,

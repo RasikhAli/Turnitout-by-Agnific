@@ -95,7 +95,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onExit }) => {
 
   const handleExportCsv = () => {
     const header =
-      'timestamp,session,feature,detail,words,edits,watermarks,risk_before,risk_after,order_docs,order_pkr\n';
+      'timestamp,session,feature,detail,words,edits,watermarks,risk_before,risk_after,order_docs,order_pkr,device,os,browser,timezone,screen\n';
     const rows = summary.recentEvents
       .map((ev) =>
         [
@@ -110,6 +110,11 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onExit }) => {
           ev.riskAfter ?? '',
           ev.orderDocs ?? '',
           ev.orderTotalPkr ?? '',
+          ev.device ?? '',
+          ev.os ?? '',
+          ev.browser ?? '',
+          ev.timezone ?? '',
+          ev.screen ?? '',
         ].join(',')
       )
       .join('\n');
@@ -500,6 +505,75 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onExit }) => {
             </div>
           </div>
 
+          {/* Audience Context Row: Device/OS, Browsers & Top Timezones */}
+          <div className="admin-three-col">
+            <div className="card">
+              <div className="card-head">
+                <span className="card-title">Devices &amp; OS</span>
+              </div>
+              {summary.deviceBreakdown.length === 0 && summary.osBreakdown.length === 0 ? (
+                <div style={{ color: 'var(--text-muted)', fontSize: 13 }}>New events will populate device &amp; OS data</div>
+              ) : (
+                <table className="data-table">
+                  <tbody>
+                    {summary.deviceBreakdown.map((d) => (
+                      <tr key={`dev-${d.label}`}>
+                        <td style={{ color: 'var(--text-primary)', padding: '7px 0' }}>{d.label}</td>
+                        <td className="num mono" style={{ padding: '7px 0' }}>{d.count}</td>
+                      </tr>
+                    ))}
+                    {summary.osBreakdown.map((o) => (
+                      <tr key={`os-${o.label}`}>
+                        <td style={{ color: 'var(--text-secondary)', padding: '7px 0' }}>{o.label}</td>
+                        <td className="num mono" style={{ padding: '7px 0' }}>{o.count}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+
+            <div className="card">
+              <div className="card-head">
+                <span className="card-title">Browsers</span>
+              </div>
+              {summary.browserBreakdown.length === 0 ? (
+                <div style={{ color: 'var(--text-muted)', fontSize: 13 }}>No browser telemetry yet</div>
+              ) : (
+                <table className="data-table">
+                  <tbody>
+                    {summary.browserBreakdown.map((b) => (
+                      <tr key={b.label}>
+                        <td style={{ color: 'var(--text-secondary)', padding: '7px 0' }}>{b.label}</td>
+                        <td className="num mono" style={{ padding: '7px 0' }}>{b.count}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+
+            <div className="card">
+              <div className="card-head">
+                <span className="card-title">Top timezones</span>
+              </div>
+              {summary.timezoneBreakdown.length === 0 ? (
+                <div style={{ color: 'var(--text-muted)', fontSize: 13 }}>No timezone telemetry yet</div>
+              ) : (
+                <table className="data-table">
+                  <tbody>
+                    {summary.timezoneBreakdown.map((tz) => (
+                      <tr key={tz.label}>
+                        <td className="mono" style={{ color: 'var(--text-secondary)', padding: '7px 0', fontSize: 12 }}>{tz.label}</td>
+                        <td className="num mono" style={{ padding: '7px 0' }}>{tz.count}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </div>
+
           {/* Full Filterable Activity Ledger */}
           <div className="card">
             <div className="card-head">
@@ -547,6 +621,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onExit }) => {
                       <th>Session</th>
                       <th>Feature</th>
                       <th>Detail</th>
+                      <th>Client</th>
                       <th className="num">Words</th>
                       <th className="num">Risk shift</th>
                       <th className="num">Edits</th>
@@ -568,6 +643,11 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onExit }) => {
                         </td>
                         <td>{FEATURE_LABELS[ev.feature]}</td>
                         <td style={{ color: 'var(--text-secondary)' }}>{ev.detail}</td>
+                        <td className="mono" style={{ color: 'var(--text-muted)', fontSize: 11, whiteSpace: 'nowrap' }}>
+                          {ev.device
+                            ? `${ev.device} · ${ev.os || '?'} · ${ev.browser || '?'}${ev.timezone ? ` · ${ev.timezone}` : ''}`
+                            : '—'}
+                        </td>
                         <td className="num mono">{ev.wordCount ? ev.wordCount.toLocaleString() : '—'}</td>
                         <td className="num mono">
                           {typeof ev.riskBefore === 'number' && typeof ev.riskAfter === 'number'

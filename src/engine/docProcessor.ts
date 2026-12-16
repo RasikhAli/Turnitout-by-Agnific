@@ -16,6 +16,50 @@ const CODE_EXTENSIONS = new Set([
   'py', 'js', 'jsx', 'ts', 'tsx', 'java', 'cpp', 'cc', 'c', 'h', 'hpp', 'cs', 'go', 'rs', 'php', 'rb', 'swift', 'kt',
 ]);
 
+export const SUPPORTED_EXTENSIONS = new Set([
+  'docx', 'tex', 'bib', 'txt', 'md', ...CODE_EXTENSIONS,
+]);
+
+const MAX_FILE_BYTES = 25 * 1024 * 1024; // 25 MB safety cap
+
+export function validateDocumentFile(file: { name: string; type?: string; size?: number }): {
+  valid: boolean;
+  reason?: string;
+} {
+  const ext = file.name.includes('.') ? file.name.split('.').pop()?.toLowerCase() ?? '' : '';
+  const mime = (file.type || '').toLowerCase();
+
+  if (mime.startsWith('image/') || mime.startsWith('video/') || mime.startsWith('audio/')) {
+    return {
+      valid: false,
+      reason: `Unsupported media file "${file.name}". Please upload .docx, .tex, .txt, .md, or source code files.`,
+    };
+  }
+
+  if (ext === 'pdf' || mime === 'application/pdf') {
+    return {
+      valid: false,
+      reason: `PDF files ("${file.name}") are not supported for in-place editing. Export or convert to .docx first.`,
+    };
+  }
+
+  if (!ext || !SUPPORTED_EXTENSIONS.has(ext)) {
+    return {
+      valid: false,
+      reason: `Unsupported file type "${file.name}". Accepted formats: .docx, .tex, .txt, .md, and source code (.py, .js, .ts, .java, .cpp, etc.).`,
+    };
+  }
+
+  if (typeof file.size === 'number' && file.size > MAX_FILE_BYTES) {
+    return {
+      valid: false,
+      reason: `"${file.name}" exceeds the 25 MB browser processing limit.`,
+    };
+  }
+
+  return { valid: true };
+}
+
 export function detectModeFromFilename(filename: string): DocumentMode {
   const ext = filename.split('.').pop()?.toLowerCase() ?? '';
   if (ext === 'tex' || ext === 'bib') return 'latex';
@@ -133,6 +177,9 @@ export async function processTextBasedFile(
   options: Partial<HumanizeOptions>
 ): Promise<ProcessedFileItem> {
   const raw = await file.text();
+  if (raw.includes('\u0000')) {
+    throw new Error(`"${file.name}" appears to be a binary file and cannot be processed as text.`);
+  }
   const ext = file.name.split('.').pop()?.toLowerCase() ?? 'txt';
   const mode = detectModeFromFilename(file.name);
   const stats = humanizeText(raw, { ...options, mode });
@@ -162,6 +209,10 @@ export async function processUploadedFiles(
 ): Promise<ProcessedFileItem[]> {
   const results: ProcessedFileItem[] = [];
   for (const file of files) {
+    const check = validateDocumentFile(file);
+    if (!check.valid) {
+      throw new Error(check.reason || `Unsupported file "${file.name}"`);
+    }
     if (file.name.toLowerCase().endsWith('.docx')) {
       results.push(await processDocxFile(file, options, stripDocxMetadata));
     } else {
