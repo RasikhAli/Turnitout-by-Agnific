@@ -2030,3 +2030,286 @@ body,
     grid-template-columns: 1fr;
   }
 }
+
+/* =====================================================================
+   REDESIGNED OFFICIAL TURNITIN CHECKOUT MODAL (2-Column Craft)
+   ===================================================================== */
+.modal-panel-checkout {
+  max-width: 840px;
+  background: #12121a;
+  backdrop-filter: none;
+}
+
+.checkout-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.95fr);
+}
+
+@media (max-width: 780px) {
+  .checkout-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.checkout-left {
+  padding: 22px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.checkout-apology {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgba(225, 29, 72, 0.08);
+  border: 1px solid rgba(225, 29, 72, 0.24);
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+
+.checkout-apology strong {
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.checkout-section {
+  display: flex;
+  flex-direction: column;
+}
+
+.qty-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 10px;
+  background: #0b0b10;
+  border: 1px solid var(--hairline-strong);
+}
+
+.qty-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  border: none;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 140ms var(--ease);
+}
+
+.qty-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.qty-val {
+  min-width: 36px;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.tier-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.tier-card {
+  padding: 11px 13px;
+  border-radius: 10px;
+  border: 1px solid var(--hairline);
+  background: #0d0d13;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: border-color 150ms var(--ease), background-color 150ms var(--ease);
+}
+
+.tier-card:hover {
+  border-color: var(--hairline-strong);
+  background: #16161f;
+}
+
+.tier-card.active {
+  border-color: rgba(225, 29, 72, 0.65);
+  background: linear-gradient(180deg, rgba(225, 29, 72, 0.14) 0%, #13131b 100%);
+}
+
+.tier-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.tier-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.tier-badge {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10.5px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-muted);
+}
+
+.tier-badge.discount {
+  background: rgba(76, 195, 138, 0.14);
+  color: var(--positive);
+}
+
+.tier-rate {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.bank-card {
+  padding: 16px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #171724 0%, #0d0d14 100%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.bank-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.bank-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.bank-iban {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #ffffff;
+  word-break: break-all;
+}
+
+.bank-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--hairline);
+  flex-wrap: wrap;
+}
+
+.qr-card {
+  padding: 14px;
+  border-radius: 12px;
+  background: #0d0d13;
+  border: 1px solid var(--hairline);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.qr-img {
+  width: 128px;
+  height: 128px;
+  border-radius: 8px;
+  border: 1px solid var(--hairline-strong);
+  flex-shrink: 0;
+}
+
+.checkout-receipt {
+  padding: 22px 24px;
+  background: #0d0d13;
+  border-left: 1px solid var(--hairline);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+@media (max-width: 780px) {
+  .checkout-receipt {
+    border-left: none;
+    border-top: 1px solid var(--hairline);
+  }
+}
+
+.receipt-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.receipt-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.receipt-divider {
+  border-top: 1px dashed rgba(255, 255, 255, 0.14);
+  margin: 16px 0;
+}
+
+.receipt-total-block {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.receipt-total-pkr {
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.receipt-total-usd {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.receipt-perks {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.perk-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.perk-row svg {
+  color: var(--positive);
+  flex-shrink: 0;
+}
