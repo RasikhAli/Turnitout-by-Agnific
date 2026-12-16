@@ -209,9 +209,9 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onExit }) => {
 
       {!isFirebaseConfigured() && (
         <div className="card" style={{ marginBottom: 20, borderColor: 'rgba(217, 155, 38, 0.35)' }}>
-          <div className="card-title" style={{ marginBottom: 4 }}>Firebase not yet configured</div>
+          <div className="card-title" style={{ marginBottom: 4 }}>Firebase Realtime Database not yet configured</div>
           <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
-            Showing events stored in this browser. Copy <code>.env.example</code> to <code>.env</code> and add your Firebase Web App keys to sync analytics across all users in Cloud Firestore.
+            Showing events stored in this browser. Copy <code>.env.example</code> to <code>.env</code> and add your <code>VITE_FIREBASE_DATABASE_URL</code> and Firebase Web App keys to sync live analytics across all users.
           </div>
         </div>
       )}

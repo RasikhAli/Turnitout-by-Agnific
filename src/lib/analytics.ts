@@ -1,5 +1,5 @@
-import { addDoc, collection, getDocs, limit, orderBy, query } from 'firebase/firestore';
-import { getFirebaseDb, isFirebaseConfigured } from './firebase';
+import { get, limitToLast, orderByChild, push, query, ref } from 'firebase/database';
+import { getRealtimeDb, isFirebaseConfigured } from './firebase';
 
 export type AnalyticsFeature =
   | 'humanizer'
@@ -38,7 +38,7 @@ export interface AdminSummary {
 
 const LOCAL_EVENTS_KEY = 'turnitout_analytics_events_v1';
 const SESSION_KEY = 'turnitout_session_id_v1';
-const COLLECTION_NAME = 'turnitout_events';
+const RTDB_NODE = 'turnitout_events';
 
 function getSessionId(): string {
   try {
@@ -77,42 +77,46 @@ function writeLocalEvent(ev: AnalyticsEvent): void {
 export async function trackEvent(
   payload: Omit<AnalyticsEvent, 'sessionId' | 'createdAt' | 'id'>
 ): Promise<void> {
+  // Strip undefined properties because Firebase Realtime Database rejects undefined values
+  const cleanPayload: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(payload)) {
+    if (v !== undefined) cleanPayload[k] = v;
+  }
+
   const event: AnalyticsEvent = {
-    ...payload,
+    ...(cleanPayload as Omit<AnalyticsEvent, 'sessionId' | 'createdAt' | 'id'>),
     sessionId: getSessionId(),
     createdAt: Date.now(),
   };
 
-  // Always keep local mirror so local testing & offline mode work seamlessly
+  // Always keep a local mirror for offline / instant fallback
   writeLocalEvent(event);
 
-  const db = getFirebaseDb();
+  const db = getRealtimeDb();
   if (!db) return;
 
   try {
-    await addDoc(collection(db, COLLECTION_NAME), event);
+    await push(ref(db, RTDB_NODE), event);
   } catch {
-    // Fail silently so user workflow is never interrupted if Firestore rules block or offline
+    // Fail silently if offline or database rules reject write
   }
 }
 
 export async function fetchAnalyticsSummary(): Promise<AdminSummary> {
-  const db = getFirebaseDb();
+  const db = getRealtimeDb();
   let events: AnalyticsEvent[] = [];
   let source: 'firebase' | 'local' = 'local';
 
   if (db) {
     try {
-      const q = query(
-        collection(db, COLLECTION_NAME),
-        orderBy('createdAt', 'desc'),
-        limit(500)
-      );
-      const snap = await getDocs(q);
-      events = snap.docs.map((d) => ({
-        id: d.id,
-        ...(d.data() as Omit<AnalyticsEvent, 'id'>),
-      }));
+      const q = query(ref(db, RTDB_NODE), orderByChild('createdAt'), limitToLast(500));
+      const snap = await get(q);
+      if (snap.exists()) {
+        const val = snap.val() as Record<string, Omit<AnalyticsEvent, 'id'>>;
+        events = Object.entries(val)
+          .map(([id, data]) => ({ id, ...data }))
+          .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      }
       source = 'firebase';
     } catch {
       events = readLocalEvents();

@@ -75,6 +75,7 @@ export const HumanizerTab: React.FC<HumanizerTabProps> = ({
   const [dragging, setDragging] = useState(false);
   const [processingFiles, setProcessingFiles] = useState(false);
   const [processedFiles, setProcessedFiles] = useState<ProcessedFileItem[]>([]);
+  const [activeFileName, setActiveFileName] = useState<string | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -132,6 +133,12 @@ export const HumanizerTab: React.FC<HumanizerTabProps> = ({
     triggerDownload(blob, `Turnitout_by_Agnific_output.${ext}`);
   };
 
+  const inspectProcessedFile = (item: ProcessedFileItem) => {
+    setInputText(item.originalText);
+    setResult(item.stats);
+    setActiveFileName(item.originalName);
+  };
+
   const handleFilesSelected = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
     setProcessingFiles(true);
@@ -139,11 +146,14 @@ export const HumanizerTab: React.FC<HumanizerTabProps> = ({
     try {
       const processed = await processUploadedFiles(Array.from(files), options, true);
       setProcessedFiles((prev) => [...processed, ...prev]);
+      if (processed.length > 0) {
+        inspectProcessedFile(processed[0]);
+      }
       const totalWords = processed.reduce((s, p) => s + p.stats.outputWordCount, 0);
       const totalEdits = processed.reduce((s, p) => s + p.stats.totalChanges, 0);
       void trackEvent({
         feature: 'batch_files',
-        detail: `${processed.length} file(s)`,
+        detail: `${processed.length} file(s) · ${processed[0]?.originalName ?? ''}`,
         wordCount: totalWords,
         editsApplied: totalEdits,
       });
@@ -407,7 +417,14 @@ export const HumanizerTab: React.FC<HumanizerTabProps> = ({
           {/* Left Source Pane */}
           <div className="manuscript-pane">
             <div className="pane-head">
-              <span className="card-title">Source</span>
+              <div className="action-group">
+                <span className="card-title">Source</span>
+                {activeFileName && (
+                  <span className="tag" style={{ maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {activeFileName}
+                  </span>
+                )}
+              </div>
               <div className="action-group">
                 {beforeCheck && (
                   <span className="tag tabular">
@@ -732,14 +749,23 @@ export const HumanizerTab: React.FC<HumanizerTabProps> = ({
                     {item.stats.originalWordCount} → {item.stats.outputWordCount} words · {item.stats.totalChanges} edits · {item.stats.watermarkAudit.totalRemoved} watermarks
                   </div>
                 </div>
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  onClick={() => triggerDownload(item.blob, item.outputName)}
-                >
-                  <Download size={16} strokeWidth={1.5} />
-                  Download
-                </button>
+                <div className="action-group">
+                  <button
+                    type="button"
+                    className={`btn ${activeFileName === item.originalName ? 'btn-primary' : 'btn-quiet'}`}
+                    onClick={() => inspectProcessedFile(item)}
+                  >
+                    {activeFileName === item.originalName ? 'Viewing insights' : 'View insights'}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={() => triggerDownload(item.blob, item.outputName)}
+                  >
+                    <Download size={16} strokeWidth={1.5} />
+                    Download
+                  </button>
+                </div>
               </div>
             ))}
           </div>

@@ -346,8 +346,9 @@ pre,
 }
 
 .main-area {
-  max-width: 1380px;
+  max-width: 100%;
   width: 100%;
+  margin: 0 auto;
   padding: 28px 32px 56px;
   animation: pageEnter var(--dur-enter) var(--ease);
 }
@@ -1779,4 +1780,39 @@ body,
   object-fit: cover;
   border: 1px solid rgba(255, 255, 255, 0.14);
   flex-shrink: 0;
+}
+
+/* =====================================================================
+   CUSTOM THEME SCROLLBARS (Obsidian / Graphite / Crimson Accent Hover)
+   ===================================================================== */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(161, 161, 166, 0.24) rgba(12, 12, 18, 0.7);
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(12, 12, 18, 0.75);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(161, 161, 166, 0.22);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+  transition: background-color 150ms ease;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(225, 29, 72, 0.65);
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
 }

@@ -84,17 +84,17 @@ npm test
 npm run build
 ```
 
-## Firebase Analytics & `/admin` Dashboard
+## Firebase Realtime Database & `/admin` Dashboard
 
-Turnitout includes a built-in `/admin` analytics console to track feature runs, words processed, average AI-risk reduction, and Turnitin report orders.
+Turnitout uses **Firebase Realtime Database only** (`firebase/database`) to log anonymous usage events to `/turnitout_events` for the `/admin` analytics console.
 
 1. Copy `.env.example` to `.env`:
    ```bash
    cp .env.example .env
    ```
-2. Add your **Firebase Web App** credentials (`VITE_FIREBASE_*`) and your chosen `/admin` credentials (`VITE_ADMIN_USERNAME`, `VITE_ADMIN_PASSWORD`) in `.env` (or in Vercel/Netlify environment variables).
-3. In Firebase Console → **Firestore Database**, create a database and allow client writes to `turnitout_events`.
-4. Visit `/admin` in your browser to sign in and inspect live analytics (if `.env` is not configured yet, `/admin` falls back to local browser storage automatically).
+2. In Firebase Console → **Realtime Database**, create a database and copy its URL into `VITE_FIREBASE_DATABASE_URL`, plus your Web App keys (`VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID`), and set `VITE_ADMIN_USERNAME` / `VITE_ADMIN_PASSWORD`.
+3. Set Realtime Database Rules for `/turnitout_events` so the app can append events and `/admin` can read them.
+4. Visit `/admin` in your browser to inspect live analytics (falls back to `localStorage` automatically when `.env` is unset).
 
 ## Deployment
 

@@ -7,6 +7,7 @@ export interface ProcessedFileItem {
   outputName: string;
   extension: string;
   blob: Blob;
+  originalText: string;
   previewText: string;
   stats: HumanizeResult;
 }
@@ -121,6 +122,7 @@ export async function processDocxFile(
     outputName: `${baseName}_turnitout.docx`,
     extension: 'docx',
     blob: outBlob,
+    originalText: combinedOriginal,
     previewText: combinedHumanized,
     stats: summaryStats,
   };
@@ -147,6 +149,7 @@ export async function processTextBasedFile(
     outputName,
     extension: ext,
     blob,
+    originalText: raw,
     previewText: stats.output,
     stats,
   };
