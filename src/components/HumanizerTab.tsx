@@ -22,6 +22,7 @@ import { AnimatedNumber } from './AnimatedNumber';
 import { SpotlightCard } from './SpotlightCard';
 import { RiskGauge } from './RiskGauge';
 import { SignalMarquee } from './SignalMarquee';
+import { DocumentInsightsModal } from './DocumentInsightsModal';
 import { trackEvent } from '../lib/analytics';
 
 const SAMPLE_AI_TEXT = `In today's fast-paced world, it is important to note that artificial intelligence plays a pivotal role in modern academic research. Furthermore, researchers increasingly utilize large language models to delve into multifaceted datasets — uncovering hidden patterns — and generate comprehensive overviews of existing literature. However, it is worth noting that automated outputs often exhibit uniform sentence structures and predictable phrasing. Moreover, this phenomenon underscores the importance of establishing a robust framework to facilitate authentic human expression. In conclusion, it can be seen that thoughtful editorial refinement is of paramount importance for ensuring clarity, originality, and scholarly rigor (Vaswani et al., 2017).`;
@@ -76,6 +77,7 @@ export const HumanizerTab: React.FC<HumanizerTabProps> = ({
   const [processingFiles, setProcessingFiles] = useState(false);
   const [processedFiles, setProcessedFiles] = useState<ProcessedFileItem[]>([]);
   const [activeFileName, setActiveFileName] = useState<string | null>(null);
+  const [modalFileItem, setModalFileItem] = useState<ProcessedFileItem | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -133,10 +135,13 @@ export const HumanizerTab: React.FC<HumanizerTabProps> = ({
     triggerDownload(blob, `Turnitout_by_Agnific_output.${ext}`);
   };
 
-  const inspectProcessedFile = (item: ProcessedFileItem) => {
+  const inspectProcessedFile = (item: ProcessedFileItem, openPopup = false) => {
     setInputText(item.originalText);
     setResult(item.stats);
     setActiveFileName(item.originalName);
+    if (openPopup) {
+      setModalFileItem(item);
+    }
   };
 
   const handleFilesSelected = async (files: FileList | null) => {
@@ -752,10 +757,10 @@ export const HumanizerTab: React.FC<HumanizerTabProps> = ({
                 <div className="action-group">
                   <button
                     type="button"
-                    className={`btn ${activeFileName === item.originalName ? 'btn-primary' : 'btn-quiet'}`}
-                    onClick={() => inspectProcessedFile(item)}
+                    className={`btn ${activeFileName === item.originalName ? 'btn-primary' : 'btn-secondary'}`}
+                    onClick={() => inspectProcessedFile(item, true)}
                   >
-                    {activeFileName === item.originalName ? 'Viewing insights' : 'View insights'}
+                    View insights
                   </button>
                   <button
                     type="button"
@@ -771,6 +776,8 @@ export const HumanizerTab: React.FC<HumanizerTabProps> = ({
           </div>
         )}
       </div>
+
+      <DocumentInsightsModal item={modalFileItem} onClose={() => setModalFileItem(null)} />
     </div>
   );
 };
