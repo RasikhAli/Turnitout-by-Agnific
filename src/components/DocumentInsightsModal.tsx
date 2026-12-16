@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Download, X, Copy, Check } from 'lucide-react';
 import { ProcessedFileItem, triggerDownload } from '../engine/docProcessor';
 import { analyzeEntropyAndSignature } from '../engine/entropyChecker';
@@ -17,6 +17,30 @@ type ModalTab = 'side-by-side' | 'unified' | 'waveform';
 export const DocumentInsightsModal: React.FC<DocumentInsightsModalProps> = ({ item, onClose }) => {
   const [tab, setTab] = useState<ModalTab>('side-by-side');
   const [copied, setCopied] = useState(false);
+  const leftScrollRef = useRef<HTMLDivElement>(null);
+  const rightScrollRef = useRef<HTMLDivElement>(null);
+  const syncLockRef = useRef<'left' | 'right' | null>(null);
+  const rafRef = useRef<number>(0);
+
+  const handlePaneScroll = (source: 'left' | 'right') => {
+    if (syncLockRef.current && syncLockRef.current !== source) return;
+    const from = source === 'left' ? leftScrollRef.current : rightScrollRef.current;
+    const to = source === 'left' ? rightScrollRef.current : leftScrollRef.current;
+    if (!from || !to) return;
+
+    const fromMax = from.scrollHeight - from.clientHeight;
+    const toMax = to.scrollHeight - to.clientHeight;
+    if (fromMax <= 0 || toMax <= 0) return;
+
+    syncLockRef.current = source;
+    const ratio = from.scrollTop / fromMax;
+    to.scrollTop = ratio * toMax;
+
+    cancelAnimationFrame(rafRef.current);
+    rafRef.current = requestAnimationFrame(() => {
+      syncLockRef.current = null;
+    });
+  };
 
   useEffect(() => {
     if (!item) return;
@@ -169,7 +193,11 @@ export const DocumentInsightsModal: React.FC<DocumentInsightsModalProps> = ({ it
                   <span>Original document (removed / replaced highlighted)</span>
                   <span className="tag-dot" style={{ backgroundColor: 'var(--accent)' }} />
                 </div>
-                <div className="visual-diff-scroll">
+                <div
+                  ref={leftScrollRef}
+                  className="visual-diff-scroll"
+                  onScroll={() => handlePaneScroll('left')}
+                >
                   {paragraphDiffs.map((p) => (
                     <p key={p.index} className="diff-para">
                       {p.tokens.map((tok, i) => {
@@ -193,7 +221,11 @@ export const DocumentInsightsModal: React.FC<DocumentInsightsModalProps> = ({ it
                   <span>Refined document (new phrasing highlighted)</span>
                   <span className="tag-dot" style={{ backgroundColor: 'var(--positive)' }} />
                 </div>
-                <div className="visual-diff-scroll">
+                <div
+                  ref={rightScrollRef}
+                  className="visual-diff-scroll"
+                  onScroll={() => handlePaneScroll('right')}
+                >
                   {paragraphDiffs.map((p) => (
                     <p key={p.index} className="diff-para">
                       {p.tokens.map((tok, i) => {
