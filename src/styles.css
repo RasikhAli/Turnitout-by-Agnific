@@ -1817,9 +1817,110 @@ body,
   background: transparent;
 }
 
-/* Document Insights Visual Diff Modal */
+/* Document Insights Visual Diff Modal (Large, 60fps Row-Synced) */
 .modal-panel-xl {
-  max-width: 1120px;
+  max-width: min(1440px, 95vw);
+  width: 95vw;
+  height: 92dvh;
+  max-height: 92dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background-color: #121218;
+  backdrop-filter: none;
+}
+
+.modal-body-flex {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow: hidden;
+}
+
+.visual-diff-flex {
+  flex: 1;
+  min-height: 0;
+}
+
+.synced-diff-header {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-bottom: 1px solid var(--hairline);
+  background: #181820;
+  flex-shrink: 0;
+}
+
+.synced-diff-head-cell {
+  padding: 10px 18px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.synced-diff-head-cell:first-child {
+  border-right: 1px solid var(--hairline);
+}
+
+.synced-diff-viewport {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  will-change: scroll-position;
+}
+
+.synced-diff-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.045);
+  content-visibility: auto;
+  contain-intrinsic-size: auto 72px;
+}
+
+.synced-diff-row.is-changed {
+  background: rgba(255, 255, 255, 0.015);
+}
+
+.synced-diff-cell {
+  padding: 12px 18px;
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: var(--text-primary);
+  word-break: break-word;
+}
+
+.synced-diff-cell:first-child {
+  border-right: 1px solid var(--hairline);
+}
+
+.diff-para-virtual {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 64px;
+}
+
+@media (max-width: 820px) {
+  .modal-panel-xl {
+    width: 98vw;
+    height: 94dvh;
+  }
+
+  .synced-diff-header,
+  .synced-diff-row {
+    grid-template-columns: 1fr;
+  }
+
+  .synced-diff-head-cell:first-child,
+  .synced-diff-cell:first-child {
+    border-right: none;
+    border-bottom: 1px solid var(--hairline);
+  }
 }
 
 .insights-summary-strip {

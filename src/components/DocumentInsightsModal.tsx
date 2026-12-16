@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Download, X, Copy, Check } from 'lucide-react';
 import { ProcessedFileItem, triggerDownload } from '../engine/docProcessor';
 import { analyzeEntropyAndSignature } from '../engine/entropyChecker';
@@ -16,31 +16,8 @@ type ModalTab = 'side-by-side' | 'unified' | 'waveform';
 
 export const DocumentInsightsModal: React.FC<DocumentInsightsModalProps> = ({ item, onClose }) => {
   const [tab, setTab] = useState<ModalTab>('side-by-side');
+  const [changedOnly, setChangedOnly] = useState(false);
   const [copied, setCopied] = useState(false);
-  const leftScrollRef = useRef<HTMLDivElement>(null);
-  const rightScrollRef = useRef<HTMLDivElement>(null);
-  const syncLockRef = useRef<'left' | 'right' | null>(null);
-  const rafRef = useRef<number>(0);
-
-  const handlePaneScroll = (source: 'left' | 'right') => {
-    if (syncLockRef.current && syncLockRef.current !== source) return;
-    const from = source === 'left' ? leftScrollRef.current : rightScrollRef.current;
-    const to = source === 'left' ? rightScrollRef.current : leftScrollRef.current;
-    if (!from || !to) return;
-
-    const fromMax = from.scrollHeight - from.clientHeight;
-    const toMax = to.scrollHeight - to.clientHeight;
-    if (fromMax <= 0 || toMax <= 0) return;
-
-    syncLockRef.current = source;
-    const ratio = from.scrollTop / fromMax;
-    to.scrollTop = ratio * toMax;
-
-    cancelAnimationFrame(rafRef.current);
-    rafRef.current = requestAnimationFrame(() => {
-      syncLockRef.current = null;
-    });
-  };
 
   useEffect(() => {
     if (!item) return;
@@ -61,7 +38,6 @@ export const DocumentInsightsModal: React.FC<DocumentInsightsModalProps> = ({ it
     [item]
   );
 
-  // Compute paragraph-by-paragraph diff so even 3,000+ word uploaded documents render accurate visual highlights fast
   const paragraphDiffs = useMemo(() => {
     if (!item) return [];
     const origParas = item.originalText.split(/\n{2,}/).filter((p) => p.trim().length > 0);
@@ -83,7 +59,14 @@ export const DocumentInsightsModal: React.FC<DocumentInsightsModalProps> = ({ it
     return pairs;
   }, [item]);
 
+  const visibleDiffs = useMemo(
+    () => (changedOnly ? paragraphDiffs.filter((p) => p.changed) : paragraphDiffs),
+    [paragraphDiffs, changedOnly]
+  );
+
   if (!item || !beforeReport || !afterReport) return null;
+
+  const changedCount = paragraphDiffs.filter((p) => p.changed).length;
 
   const handleCopyText = async () => {
     await navigator.clipboard.writeText(item.previewText);
@@ -105,7 +88,7 @@ export const DocumentInsightsModal: React.FC<DocumentInsightsModalProps> = ({ it
             <img
               src="/assets/turnitout-logo-emblem.png"
               alt="Turnitout"
-              style={{ width: 26, height: 26, borderRadius: 6, objectFit: 'cover' }}
+              style={{ width: 28, height: 28, borderRadius: 7, objectFit: 'cover' }}
             />
             <div>
               <div id="doc-insights-title" style={{ fontSize: 15, fontWeight: 600 }}>
@@ -113,12 +96,22 @@ export const DocumentInsightsModal: React.FC<DocumentInsightsModalProps> = ({ it
               </div>
               <div className="mono" style={{ fontSize: 11, color: 'var(--text-muted)' }}>
                 {item.stats.originalWordCount.toLocaleString()} → {item.stats.outputWordCount.toLocaleString()} words ·{' '}
-                {item.stats.totalChanges.toLocaleString()} edits applied
+                {item.stats.totalChanges.toLocaleString()} edits · {changedCount}/{paragraphDiffs.length} paragraphs refined
               </div>
             </div>
           </div>
 
           <div className="action-group">
+            {tab !== 'waveform' && (
+              <button
+                type="button"
+                className={`rule-toggle ${changedOnly ? 'on' : ''}`}
+                onClick={() => setChangedOnly((v) => !v)}
+              >
+                <span className="rule-indicator" aria-hidden="true" />
+                Changed only ({changedCount})
+              </button>
+            )}
             <div className="segmented" role="group" aria-label="Diff view mode">
               <button
                 type="button"
@@ -148,13 +141,13 @@ export const DocumentInsightsModal: React.FC<DocumentInsightsModalProps> = ({ it
           </div>
         </div>
 
-        <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <div className="modal-body modal-body-flex">
           {/* Compact Top Telemetry Strip */}
           <div className="insights-summary-strip">
-            <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
-              <RiskGauge score={beforeReport.aiRiskScore} label="Before" size={82} />
+            <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
+              <RiskGauge score={beforeReport.aiRiskScore} label="Before" size={76} />
               <span className="mono" style={{ color: 'var(--text-muted)', fontSize: 16 }}>→</span>
-              <RiskGauge score={afterReport.aiRiskScore} label="After" size={82} />
+              <RiskGauge score={afterReport.aiRiskScore} label="After" size={76} />
             </div>
 
             <div className="insights-mini-grid">
@@ -185,21 +178,24 @@ export const DocumentInsightsModal: React.FC<DocumentInsightsModalProps> = ({ it
             </div>
           </div>
 
-          {/* Visual Diff / Waveform Body */}
+          {/* Single-Container Synchronized Row-by-Row Side-by-Side Diff (Native 60fps) */}
           {tab === 'side-by-side' && (
-            <div className="visual-diff-grid">
-              <div className="visual-diff-col">
-                <div className="visual-diff-head">
-                  <span>Original document (removed / replaced highlighted)</span>
+            <div className="visual-diff-col visual-diff-flex">
+              <div className="synced-diff-header">
+                <div className="synced-diff-head-cell">
+                  <span>Original document (removed / replaced)</span>
                   <span className="tag-dot" style={{ backgroundColor: 'var(--accent)' }} />
                 </div>
-                <div
-                  ref={leftScrollRef}
-                  className="visual-diff-scroll"
-                  onScroll={() => handlePaneScroll('left')}
-                >
-                  {paragraphDiffs.map((p) => (
-                    <p key={p.index} className="diff-para">
+                <div className="synced-diff-head-cell">
+                  <span>Refined document (new phrasing)</span>
+                  <span className="tag-dot" style={{ backgroundColor: 'var(--positive)' }} />
+                </div>
+              </div>
+
+              <div className="synced-diff-viewport">
+                {visibleDiffs.map((p) => (
+                  <div key={p.index} className={`synced-diff-row ${p.changed ? 'is-changed' : ''}`}>
+                    <div className="synced-diff-cell">
                       {p.tokens.map((tok, i) => {
                         if (tok.type === 'added') return null;
                         if (tok.type === 'removed') {
@@ -211,23 +207,8 @@ export const DocumentInsightsModal: React.FC<DocumentInsightsModalProps> = ({ it
                         }
                         return <React.Fragment key={i}>{tok.text} </React.Fragment>;
                       })}
-                    </p>
-                  ))}
-                </div>
-              </div>
-
-              <div className="visual-diff-col">
-                <div className="visual-diff-head">
-                  <span>Refined document (new phrasing highlighted)</span>
-                  <span className="tag-dot" style={{ backgroundColor: 'var(--positive)' }} />
-                </div>
-                <div
-                  ref={rightScrollRef}
-                  className="visual-diff-scroll"
-                  onScroll={() => handlePaneScroll('right')}
-                >
-                  {paragraphDiffs.map((p) => (
-                    <p key={p.index} className="diff-para">
+                    </div>
+                    <div className="synced-diff-cell">
                       {p.tokens.map((tok, i) => {
                         if (tok.type === 'removed') return null;
                         if (tok.type === 'added') {
@@ -239,24 +220,24 @@ export const DocumentInsightsModal: React.FC<DocumentInsightsModalProps> = ({ it
                         }
                         return <React.Fragment key={i}>{tok.text} </React.Fragment>;
                       })}
-                    </p>
-                  ))}
-                </div>
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
           )}
 
           {tab === 'unified' && (
-            <div className="visual-diff-col">
+            <div className="visual-diff-col visual-diff-flex">
               <div className="visual-diff-head">
                 <span>Inline proofreader diff (red = removed, green = refined)</span>
                 <span className="mono" style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                  {paragraphDiffs.filter((p) => p.changed).length} / {paragraphDiffs.length} paragraphs refined
+                  Showing {visibleDiffs.length} paragraphs
                 </span>
               </div>
-              <div className="visual-diff-scroll" style={{ maxHeight: 420 }}>
-                {paragraphDiffs.map((p) => (
-                  <p key={p.index} className="diff-para">
+              <div className="synced-diff-viewport" style={{ padding: 20 }}>
+                {visibleDiffs.map((p) => (
+                  <p key={p.index} className="diff-para diff-para-virtual">
                     {p.tokens.map((tok, i) => {
                       if (tok.type === 'removed') {
                         return (
@@ -281,7 +262,7 @@ export const DocumentInsightsModal: React.FC<DocumentInsightsModalProps> = ({ it
           )}
 
           {tab === 'waveform' && (
-            <div className="asymmetric-grid">
+            <div className="asymmetric-grid" style={{ overflowY: 'auto' }}>
               <CadenceWaveChart
                 refinedSentences={afterReport.sentences}
                 sourceSentences={beforeReport.sentences}

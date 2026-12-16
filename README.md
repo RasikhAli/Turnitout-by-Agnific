@@ -1,70 +1,47 @@
 <p align="center">
-  <img src="public/assets/turnitout-wordmark.svg" alt="Turnitout by Agnific" width="320" />
+  <img src="public/assets/turnitout-logo-emblem.png" alt="Turnitout by Agnific" width="112" style="border-radius: 24px;" />
 </p>
 
 <h1 align="center">Turnitout by Agnific</h1>
 
 <p align="center">
-  <strong>Local, deterministic manuscript workbench for students, researchers, and professionals.</strong><br />
-  Refine prose, strip invisible Unicode watermarks and document metadata, measure compression entropy and sentence burstiness, and format academic citations — 100% inside your browser with zero server uploads and zero generative AI.
+  <strong>Free, privacy-first, deterministic manuscript workbench for students, researchers, and professionals.</strong><br />
+  Rewrite rhythm, strip invisible Unicode watermarks &amp; document metadata, inspect zlib compression entropy and burstiness, compare visual side-by-side diffs, and generate academic citations — 100% locally in your browser with zero generative AI and zero server uploads.
 </p>
 
 ---
 
-## Features
+## Key Capabilities
 
-### 1. Programmatic Humanizer
-- **Deterministic, Seeded Linguistic Pipeline** — Reproducible results with explicit seeds or automatic **Best-of-5** seed optimization that minimizes AI-pattern risk while maximizing sentence burstiness and entropy.
-- **Deep Linguistic Lexicon** — 115+ phrase, cliché, nominalization, and stiff-passive rules paired with register-aware lexical variation (`Academic`, `Professional`, `Natural`) and consecutive sentence-opener diversification.
-- **Syntax-Safe Masking** — Automatically locks and restores LaTeX equations & macros (`\begin{equation}`, `\cite{}`, `$...$`), APA/IEEE citations, direct quotes, URLs, and numeric measurements byte-for-byte.
-- **Source Code Mode** — Refines comments and docstrings across `.py`, `.js`, `.ts`, `.java`, `.cpp`, `.c`, `.cs`, `.go`, and `.rs` files while leaving 100% of executable code untouched.
-- **Proofreader Diff & Multi-Pass Chaining** — Toggle between clean output and inline red-pencil diff view, or promote output back to source for a second refinement pass (`Ctrl+Enter`).
-- **In-Place Batch Document Processor** — Processes Word `.docx` XML directly in browser memory (preserving tables, images, and typography while stripping author metadata from `docProps/core.xml`) and packages batch runs into a branded `.zip` archive.
+### 1. Programmatic Humanizer &amp; Batch Document Processor
+- **Zero-AI Deterministic Engine** — Seeded linguistic pipeline with **Best-of-5** automatic seed optimization that minimizes AI-pattern risk while maximizing sentence burstiness and entropy.
+- **Deep Linguistic Lexicon** — 115+ cliché, nominalization, and stiff-passive rules paired with register-aware lexical variation (`Academic`, `Professional`, `Natural`), cadence restructuring, and consecutive sentence-opener diversification.
+- **Syntax-Safe Masking** — Protects LaTeX equations &amp; macros (`\begin{equation}`, `\cite{}`, `$...$`), APA/IEEE citations, direct quotes, URLs, and numeric measurements byte-for-byte.
+- **Source Code Mode** — Refines comments and docstrings across `.py`, `.js`, `.ts`, `.java`, `.cpp`, `.c`, `.cs`, `.go`, and `.rs` files while keeping executable code 100% untouched.
+- **In-Place `.docx` XML &amp; Batch ZIP Bundler** — Edits Word `.docx` paragraphs in browser memory while preserving tables, images, headings, margins, headers, and footers, stripping author metadata from `docProps/core.xml`, and exporting branded `.zip` archives.
+- **Document Insights Visual Diff Modal** — Click **View insights** on any uploaded document to inspect a full-screen, 60fps row-aligned **Side-by-Side Highlighted Diff** (with **Changed only** filter), **Unified Proofreader Diff**, dual **Before → After Risk Gauges**, and **Cadence Waveform**.
 
-### 2. Entropy, Watermark & Similarity Checker
-- **Mirrored Sentence Cadence Waveform** — Custom SVG Bézier chart comparing refined sentence-length rhythm against the original source draft.
-- **ZipPy-Style Compression Entropy** — Real `zlib`/deflate compression-ratio perplexity via `pako`, paired with sentence-length burstiness and lexical diversity scores.
-- **Invisible Unicode & Watermark Audit** — Detects and purges zero-width spaces (`U+200B`, `U+200C`, `U+200D`, `U+FEFF`), covert Unicode tag characters (`U+E0000–U+E007F`), bidi overrides, exotic whitespace, and Cyrillic/Latin homoglyphs.
-- **Reference Similarity Diff** — Optional 4-gram Jaccard and containment overlap comparison against any source passage.
+### 2. Entropy, Watermark &amp; Similarity Checker
+- **Mirrored Sentence Cadence Waveform** — Custom SVG Bézier chart comparing refined sentence rhythm (top) against the original source draft (bottom).
+- **ZipPy-Style Compression Entropy** — Real `zlib` compression-ratio perplexity via `pako`, paired with sentence-length burstiness and lexical diversity.
+- **Invisible Unicode &amp; Watermark Scanner** — Detects and purges zero-width spaces (`U+200B`, `U+200C`, `U+200D`, `U+FEFF`), covert Unicode tag characters (`U+E0000–U+E007F`), bidi overrides, exotic whitespace, and Cyrillic/Latin homoglyphs.
+- **4-Gram Reference Overlap** — Optional Jaccard and containment similarity diff against any reference draft.
 
 ### 3. Academic Citation Engine
-- **Discipline Auto-Detection** — Matches passages across 6 academic taxonomies (Computer Science & AI, Engineering & Physics, Mathematics & Statistics, Quantitative Finance, Medical & Life Sciences, Social Sciences).
-- **Multi-Format Export** — Injects inline **APA**, **IEEE**, or **LaTeX (`\cite{}`) ** citations and exports ready-to-use `citations.bib` and `citations.json`.
+- Auto-detects discipline across 6 taxonomies, places inline **APA**, **IEEE**, or **LaTeX (`\cite{}`)** citations, and exports `citations.bib` and `citations.json`.
+
+### 4. Official Turnitin Reports &amp; `/admin` Realtime Analytics
+- **Official Turnitin Report Ordering** — Transparent volume pricing (`PKR 550 / $2` per document, `20% off` at `2+` docs, `30% off` at `5+` docs), **IBAN** &amp; live **Dynamic QR Code** payment options, and one-click pre-filled **WhatsApp** submission.
+- **`/admin` Analytics Console** — Protected by `.env` credentials and powered by **Firebase Realtime Database** (with automatic `localStorage` fallback): 6 KPI cards, 7-day SVG usage trend chart, time/feature filters, mode &amp; community attribution, Turnitin order ledger, and CSV export.
 
 ---
 
 ## Tech Stack
 
 - **Frontend:** React 18, TypeScript, Vite 6
-- **Local Processing:** `jszip` (in-place `.docx` XML & `.zip` bundling), `pako` (`zlib` compression entropy), `lucide-react`
+- **Local Document &amp; Signal Engines:** `jszip`, `pako`, `qrcode`, `lucide-react`
+- **Analytics:** `firebase/database` (Firebase Realtime Database only)
 - **Testing:** Vitest
-
----
-
-## Project Structure
-
-```text
-├── public/assets/              # Turnitout & Agnific brand SVGs/PNGs
-├── src/
-│   ├── engine/
-│   │   ├── lexicon.ts          # Phrase, nominalization, passive & lexical rule banks
-│   │   ├── humanizer.ts        # Multi-stage deterministic pipeline, best-of-5 seed & diff
-│   │   ├── masker.ts           # LaTeX, citation, quote, number & code masking
-│   │   ├── watermarkPurger.ts  # Zero-width, tag watermark & homoglyph scanner/purger
-│   │   ├── entropyChecker.ts   # zlib entropy, burstiness, cliché & 4-gram overlap
-│   │   ├── citationEngine.ts   # Discipline matcher & BibTeX/LaTeX/JSON exporter
-│   │   ├── docProcessor.ts     # In-place .docx XML processor & ZIP bundler
-│   │   └── engine.test.ts      # Vitest unit test suite
-│   ├── components/
-│   │   ├── HumanizerTab.tsx
-│   │   ├── CheckerTab.tsx
-│   │   ├── CitationTab.tsx
-│   │   ├── WorkflowTab.tsx
-│   │   └── CadenceWaveChart.tsx
-│   ├── App.tsx
-│   └── styles.css
-└── package.json
-```
 
 ---
 
@@ -74,31 +51,62 @@
 # Install dependencies
 npm install
 
-# Start local development server (http://localhost:5173)
+# Copy environment template
+cp .env.example .env
+
+# Start local dev server (http://localhost:5173)
 npm run dev
 
-# Run deterministic engine unit tests
+# Run unit tests
 npm test
 
 # Type-check and build static production bundle into dist/
 npm run build
 ```
 
-## Firebase Realtime Database & `/admin` Dashboard
+---
 
-Turnitout uses **Firebase Realtime Database only** (`firebase/database`) to log anonymous usage events to `/turnitout_events` for the `/admin` analytics console.
+## Connecting Firebase Realtime Database (`/admin`)
 
-1. Copy `.env.example` to `.env`:
-   ```bash
-   cp .env.example .env
+Turnitout uses **Firebase Realtime Database only** (`firebase/database`) to store anonymous usage events under `/turnitout_events`.
+
+1. Open [Firebase Console](https://console.firebase.google.com/) → **Build → Realtime Database** → **Create Database** and copy the database URL (`https://<project>-default-rtdb.firebaseio.com`).
+2. Open **Project Settings → Your apps → Web App (`</>`)** and copy `apiKey`, `authDomain`, `projectId`, and `appId`.
+3. Add them to `.env` (see `.env.example`):
+   ```env
+   VITE_FIREBASE_API_KEY=
+   VITE_FIREBASE_AUTH_DOMAIN=
+   VITE_FIREBASE_DATABASE_URL=
+   VITE_FIREBASE_PROJECT_ID=
+   VITE_FIREBASE_APP_ID=
+
+   VITE_ADMIN_USERNAME=admin
+   VITE_ADMIN_PASSWORD=your-strong-password
    ```
-2. In Firebase Console → **Realtime Database**, create a database and copy its URL into `VITE_FIREBASE_DATABASE_URL`, plus your Web App keys (`VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID`), and set `VITE_ADMIN_USERNAME` / `VITE_ADMIN_PASSWORD`.
-3. Set Realtime Database Rules for `/turnitout_events` so the app can append events and `/admin` can read them.
-4. Visit `/admin` in your browser to inspect live analytics (falls back to `localStorage` automatically when `.env` is unset).
+4. Set your Realtime Database Rules:
+   ```json
+   {
+     "rules": {
+       "turnitout_events": {
+         ".read": true,
+         ".write": true,
+         ".indexOn": ["createdAt"]
+       }
+     }
+   }
+   ```
+5. Visit `/admin` to sign in and monitor live usage.
 
-## Deployment
+---
 
-Turnitout by Agnific runs **100% client-side** with zero backend requirements. Deploy the `dist/` folder directly to **Vercel**, **Netlify**, **Cloudflare Pages**, or **GitHub Pages** (configure SPA fallback rewrite to `index.html` so `/admin` resolves directly).
+## Deploying Free on Cloudflare Pages (Recommended)
+
+1. Push this repo to GitHub and connect it in **Cloudflare Dashboard → Workers &amp; Pages → Create → Pages**.
+2. Configure build settings:
+   - **Framework preset:** `Vite`
+   - **Build command:** `npm run build`
+   - **Build output directory:** `dist`
+3. Add your `VITE_FIREBASE_*`, `VITE_ADMIN_USERNAME`, and `VITE_ADMIN_PASSWORD` environment variables in Cloudflare Pages settings and deploy.
 
 ---
 
