@@ -1,17 +1,47 @@
 <p align="center">
-  <img src="public/assets/turnitout-logo-emblem.png" alt="Turnitout by Agnific" width="112" style="border-radius: 24px;" />
+  <img src="screens/turnitout-linkedin-featured.png" alt="Turnitout by Agnific — Zero-AI Manuscript Workbench" width="100%" />
 </p>
 
 <h1 align="center">Turnitout by Agnific</h1>
 
 <p align="center">
   <a href="https://turnitout.agnific.com/"><strong>Live App: turnitout.agnific.com</strong></a> ·
-  <a href="https://www.agnific.com"><strong>Agnific</strong></a>
+  <a href="https://www.agnific.com"><strong>Agnific</strong></a> ·
+  <a href="https://github.com/RasikhAli/Turnitout-by-Agnific"><strong>GitHub</strong></a>
 </p>
 
 <p align="center">
   <strong>Free, privacy-first, deterministic manuscript workbench for students, researchers, and professionals.</strong><br />
   Rewrite rhythm, strip invisible Unicode watermarks &amp; document metadata, inspect zlib compression entropy and burstiness, compare visual side-by-side diffs, and generate academic citations — 100% locally in your browser with zero generative AI and zero server uploads.
+</p>
+
+---
+
+## Screenshots
+
+### Humanizer Workbench &amp; Live Detector Telemetry
+<p align="center">
+  <img src="screens/02-humanizer-workbench.png" alt="Humanizer Workbench with Dual Risk Gauges and Mirrored Cadence Waveform" width="100%" />
+</p>
+
+### 60fps Synced Side-by-Side Highlighted Diff
+<p align="center">
+  <img src="screens/03-humanizer-highlighted-sync.png" alt="Synced Side-by-Side Highlighted Diff" width="100%" />
+</p>
+
+### Entropy, Burstiness &amp; Watermark Checker
+<p align="center">
+  <img src="screens/05-entropy-checker.png" alt="Entropy and Watermark Checker" width="100%" />
+</p>
+
+### Academic Citation Engine (APA / IEEE / LaTeX + BibTeX &amp; JSON)
+<p align="center">
+  <img src="screens/06-citations-engine.png" alt="Academic Citation Engine" width="100%" />
+</p>
+
+### Official Turnitin Report Checkout (IBAN + Dynamic QR)
+<p align="center">
+  <img src="screens/04-turnitin-report-checkout.png" alt="Official Turnitin Report Checkout Modal" width="100%" />
 </p>
 
 ---

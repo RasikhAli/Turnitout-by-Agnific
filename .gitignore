@@ -6,9 +6,6 @@ dist/
 dist-ssr/
 *.tsbuildinfo
 
-# Local promo screenshots
-screens/
-
 # Local environment & secrets
 .env
 .env.local
